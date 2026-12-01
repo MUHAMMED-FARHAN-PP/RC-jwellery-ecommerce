@@ -1,0 +1,9 @@
+.git
+.env
+node_modules
+vendor
+database/*.sqlite
+database/*.sqlite-journal
+storage/logs/*.log
+tests
+.phpunit.result.cache
