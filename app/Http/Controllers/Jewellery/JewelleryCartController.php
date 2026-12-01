@@ -1,0 +1,351 @@
+<?php
+
+namespace App\Http\Controllers\Jewellery;
+
+use App\Http\Controllers\Controller;
+use App\Models\JewelleryItem;
+use App\Models\JewelleryOrder;
+use App\Models\JewelleryOrderItem;
+use App\Models\MetalRate;
+use App\Models\Setting;
+use App\Services\JewelleryPriceCalculator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class JewelleryCartController extends Controller
+{
+    /**
+     * Show Cart with dynamic price calculation for each item
+     */
+    public function index(): View
+    {
+        $cart = session()->get('jewellery_cart', []);
+        $cartItems = [];
+        $totalGoldAmount = 0.00;
+        $totalMakingCharge = 0.00;
+        $totalStoneAmount = 0.00;
+        $subtotal = 0.00;
+
+        foreach ($cart as $id => $details) {
+            $item = JewelleryItem::with('category')->find($id);
+            if ($item && $item->is_available) {
+                $calc = JewelleryPriceCalculator::calculateItemPrice($item);
+                $qty = (int) ($details['quantity'] ?? 1);
+
+                $itemSubtotal = $calc['subtotal'] * $qty;
+                $itemTotal = $calc['final_price'] * $qty;
+
+                $cartItems[] = [
+                    'item' => $item,
+                    'quantity' => $qty,
+                    'calculation' => $calc,
+                    'line_total' => $itemTotal,
+                ];
+
+                $totalGoldAmount += ($calc['gold_amount'] * $qty);
+                $totalMakingCharge += ($calc['making_charge_amount'] * $qty);
+                $totalStoneAmount += ($calc['stone_amount'] * $qty);
+                $subtotal += $itemSubtotal;
+            }
+        }
+
+        $gstPercent = (float) Setting::get('gst_rate', 3.00);
+        $totalGst = round(($subtotal * $gstPercent) / 100, 2);
+        $grandTotal = round($subtotal + $totalGst);
+
+        $summary = [
+            'total_gold_amount' => $totalGoldAmount,
+            'total_making_charge' => $totalMakingCharge,
+            'total_stone_amount' => $totalStoneAmount,
+            'subtotal' => $subtotal,
+            'tax_percent' => $gstPercent,
+            'tax_amount' => $totalGst,
+            'grand_total' => $grandTotal,
+        ];
+
+        return view('jewellery.cart.index', compact('cartItems', 'summary'));
+    }
+
+    /**
+     * Add item to cart
+     */
+    public function add(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'jewellery_item_id' => 'required|exists:jewellery_items,id',
+            'quantity' => 'nullable|integer|min:1|max:10',
+        ]);
+
+        $itemId = $request->input('jewellery_item_id');
+        $qty = (int) ($request->input('quantity', 1));
+
+        $item = JewelleryItem::findOrFail($itemId);
+
+        $cart = session()->get('jewellery_cart', []);
+
+        if (isset($cart[$itemId])) {
+            $cart[$itemId]['quantity'] += $qty;
+        } else {
+            $cart[$itemId] = [
+                'item_id' => $itemId,
+                'quantity' => $qty,
+                'name' => $item->name,
+                'sku' => $item->sku,
+            ];
+        }
+
+        session()->put('jewellery_cart', $cart);
+
+        if ($request->input('buy_now')) {
+            return redirect()->route('jewellery.checkout');
+        }
+
+        return redirect()->back()->with('success', "{$item->name} added to your jewellery cart!");
+    }
+
+    /**
+     * Update quantity or remove item
+     */
+    public function update(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'item_id' => 'required|exists:jewellery_items,id',
+            'quantity' => 'required|integer|min:0|max:10',
+        ]);
+
+        $cart = session()->get('jewellery_cart', []);
+        $itemId = $request->input('item_id');
+        $qty = (int) $request->input('quantity');
+
+        if ($qty <= 0) {
+            unset($cart[$itemId]);
+        } else {
+            if (isset($cart[$itemId])) {
+                $cart[$itemId]['quantity'] = $qty;
+            }
+        }
+
+        session()->put('jewellery_cart', $cart);
+
+        return redirect()->route('jewellery.cart')->with('success', 'Cart updated successfully.');
+    }
+
+    /**
+     * Remove single item from cart
+     */
+    public function remove(int $id): RedirectResponse
+    {
+        $cart = session()->get('jewellery_cart', []);
+        if (isset($cart[$id])) {
+            unset($cart[$id]);
+            session()->put('jewellery_cart', $cart);
+        }
+
+        return redirect()->route('jewellery.cart')->with('success', 'Item removed from cart.');
+    }
+
+    /**
+     * Checkout page
+     */
+    public function checkout(): View|RedirectResponse
+    {
+        $cart = session()->get('jewellery_cart', []);
+        if (empty($cart)) {
+            return redirect()->route('jewellery.products.index')->with('info', 'Your cart is empty. Please select jewellery pieces first.');
+        }
+
+        $cartItems = [];
+        $totalGoldAmount = 0.00;
+        $totalMakingCharge = 0.00;
+        $totalStoneAmount = 0.00;
+        $subtotal = 0.00;
+
+        foreach ($cart as $id => $details) {
+            $item = JewelleryItem::with('category')->find($id);
+            if ($item && $item->is_available) {
+                $calc = JewelleryPriceCalculator::calculateItemPrice($item);
+                $qty = (int) ($details['quantity'] ?? 1);
+
+                $cartItems[] = [
+                    'item' => $item,
+                    'quantity' => $qty,
+                    'calculation' => $calc,
+                    'line_total' => $calc['final_price'] * $qty,
+                ];
+
+                $totalGoldAmount += ($calc['gold_amount'] * $qty);
+                $totalMakingCharge += ($calc['making_charge_amount'] * $qty);
+                $totalStoneAmount += ($calc['stone_amount'] * $qty);
+                $subtotal += ($calc['subtotal'] * $qty);
+            }
+        }
+
+        $gstPercent = (float) Setting::get('gst_rate', 3.00);
+        $totalGst = round(($subtotal * $gstPercent) / 100, 2);
+        $grandTotal = round($subtotal + $totalGst);
+
+        $rates = MetalRate::getAllActive();
+
+        return view('jewellery.cart.checkout', compact(
+            'cartItems',
+            'totalGoldAmount',
+            'totalMakingCharge',
+            'totalStoneAmount',
+            'subtotal',
+            'gstPercent',
+            'totalGst',
+            'grandTotal',
+            'rates'
+        ));
+    }
+
+    /**
+     * Place Jewellery Order with locked Gold Rate snapshot
+     */
+    public function placeOrder(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'customer_name' => 'required|string|max:255',
+            'customer_email' => 'required|email|max:255',
+            'customer_phone' => 'required|string|max:20',
+            'shipping_address' => 'required|string|max:1000',
+            'city' => 'required|string|max:100',
+            'state' => 'required|string|max:100',
+            'pincode' => 'required|string|max:10',
+            'payment_method' => 'required|in:cod,upi,bank_transfer,store_pickup',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        $cart = session()->get('jewellery_cart', []);
+        if (empty($cart)) {
+            return redirect()->route('jewellery.products.index')->with('error', 'Cart is empty.');
+        }
+
+        // Snapshot of live rates at this exact second
+        $ratesSnapshot = MetalRate::where('is_active', true)
+            ->pluck('rate_per_gram', 'purity')
+            ->toArray();
+
+        $order = DB::transaction(function () use ($validated, $cart, $ratesSnapshot) {
+            $orderNumber = 'RCJ-' . date('Ymd') . '-' . strtoupper(Str::random(5));
+
+            $totalGoldAmount = 0.00;
+            $totalMakingCharge = 0.00;
+            $totalStoneAmount = 0.00;
+            $subtotal = 0.00;
+
+            $order = JewelleryOrder::create([
+                'order_number' => $orderNumber,
+                'user_id' => Auth::id(),
+                'customer_name' => $validated['customer_name'],
+                'customer_email' => $validated['customer_email'],
+                'customer_phone' => $validated['customer_phone'],
+                'shipping_address' => $validated['shipping_address'],
+                'city' => $validated['city'],
+                'state' => $validated['state'],
+                'pincode' => $validated['pincode'],
+                'payment_method' => $validated['payment_method'],
+                'payment_status' => $validated['payment_method'] === 'cod' ? 'pending' : 'pending',
+                'order_status' => 'pending',
+                'gold_rates_snapshot' => $ratesSnapshot,
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            if (Auth::check()) {
+                $user = Auth::user();
+                $user->update([
+                    'phone' => $validated['customer_phone'] ?: $user->phone,
+                    'address' => $validated['shipping_address'],
+                    'city' => $validated['city'],
+                    'state' => $validated['state'],
+                    'pincode' => $validated['pincode'],
+                ]);
+            }
+
+            foreach ($cart as $id => $details) {
+                $item = JewelleryItem::with('category')->find($id);
+                if (! $item) {
+                    continue;
+                }
+
+                $qty = (int) ($details['quantity'] ?? 1);
+                $calc = JewelleryPriceCalculator::calculateItemPrice($item);
+
+                $itemGoldTotal = $calc['gold_amount'] * $qty;
+                $itemMakingTotal = $calc['making_charge_amount'] * $qty;
+                $itemStoneTotal = $calc['stone_amount'] * $qty;
+                $itemSubtotal = $calc['subtotal'] * $qty;
+                $itemTax = $calc['tax_amount'] * $qty;
+                $itemTotal = $calc['final_price'] * $qty;
+
+                JewelleryOrderItem::create([
+                    'jewellery_order_id' => $order->id,
+                    'jewellery_item_id' => $item->id,
+                    'item_name' => $item->name,
+                    'sku' => $item->sku,
+                    'metal_type' => $item->metal_type,
+                    'purity' => $item->purity,
+                    'gross_weight' => $item->gross_weight,
+                    'stone_weight' => $item->stone_weight,
+                    'net_gold_weight' => $item->net_gold_weight,
+                    'rate_per_gram_applied' => $calc['rate_per_gram'],
+                    'gold_amount' => $itemGoldTotal,
+                    'making_charge_type' => $calc['making_charge_type'],
+                    'making_charge_rate' => $calc['making_charge_value'],
+                    'making_charge_amount' => $itemMakingTotal,
+                    'stone_amount' => $itemStoneTotal,
+                    'subtotal_amount' => $itemSubtotal,
+                    'tax_amount' => $itemTax,
+                    'total_amount' => $itemTotal,
+                    'quantity' => $qty,
+                ]);
+
+                $totalGoldAmount += $itemGoldTotal;
+                $totalMakingCharge += $itemMakingTotal;
+                $totalStoneAmount += $itemStoneTotal;
+                $subtotal += $itemSubtotal;
+
+                // Decrease stock
+                $item->decrement('stock_quantity', $qty);
+            }
+
+            $gstPercent = (float) Setting::get('gst_rate', 3.00);
+            $totalTax = round(($subtotal * $gstPercent) / 100, 2);
+            $grandTotal = round($subtotal + $totalTax);
+
+            $order->update([
+                'gold_total' => $totalGoldAmount,
+                'making_charge_total' => $totalMakingCharge,
+                'stone_total' => $totalStoneAmount,
+                'tax_percent' => $gstPercent,
+                'tax_total' => $totalTax,
+                'grand_total' => $grandTotal,
+            ]);
+
+            return $order;
+        });
+
+        // Clear cart
+        session()->forget('jewellery_cart');
+
+        return redirect()->route('jewellery.order.confirmation', $order->order_number)
+            ->with('auto_admin_whatsapp_url', \App\Services\WhatsAppNotificationService::adminOrderAlertUrl($order))
+            ->with('success', 'Congratulations! Your jewellery order has been placed with gold rate locked.');
+    }
+
+    /**
+     * Order Confirmation Receipt
+     */
+    public function orderConfirmation(string $orderNumber): View
+    {
+        $order = JewelleryOrder::where('order_number', $orderNumber)
+            ->with('items')
+            ->firstOrFail();
+
+        return view('jewellery.cart.confirmation', compact('order'));
+    }
+}

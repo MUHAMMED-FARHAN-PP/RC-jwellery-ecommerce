@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Http\Controllers\Admin\Jewellery;
+
+use App\Http\Controllers\Controller;
+use App\Models\MetalRate;
+use App\Models\OldGoldEvaluation;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class OldGoldAdminController extends Controller
+{
+    /**
+     * List all customer old gold valuation submissions
+     */
+    public function index(Request $request): View
+    {
+        $query = OldGoldEvaluation::latest();
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        if ($request->filled('search')) {
+            $s = $request->input('search');
+            $query->where(function ($q) use ($s) {
+                $q->where('evaluation_number', 'like', "%{$s}%")
+                  ->orWhere('customer_name', 'like', "%{$s}%")
+                  ->orWhere('customer_mobile', 'like', "%{$s}%");
+            });
+        }
+
+        $evaluations = $query->paginate(15)->withQueryString();
+        $buyingRate24k = MetalRate::getOldGoldBuyingRate24k();
+
+        $stats = [
+            'total_evaluations' => OldGoldEvaluation::count(),
+            'total_weight_evaluated' => OldGoldEvaluation::sum('net_melting_weight'),
+            'total_exchange_value' => OldGoldEvaluation::sum('total_exchange_value'),
+        ];
+
+        return view('admin.jewellery.old_gold.index', compact('evaluations', 'buyingRate24k', 'stats'));
+    }
+
+    /**
+     * Update Old Gold Buying Rate per gram
+     */
+    public function updateRate(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'old_gold_buying_rate' => 'required|numeric|min:1',
+        ]);
+
+        $rate24k = MetalRate::where('metal', 'gold')->where('purity', '24K')->first();
+        if ($rate24k) {
+            $rate24k->update(['old_gold_buying_rate' => $validated['old_gold_buying_rate']]);
+            MetalRate::clearRateCache('gold', '24K');
+        }
+
+        return redirect()->back()->with('success', "Old Gold Buying Rate updated to ₹" . number_format($validated['old_gold_buying_rate']) . " / gram.");
+    }
+
+    /**
+     * Update evaluation status
+     */
+    public function updateStatus(Request $request, OldGoldEvaluation $evaluation): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:estimated,verified_at_store,exchanged,completed,cancelled',
+            'admin_notes' => 'nullable|string|max:500',
+        ]);
+
+        $evaluation->update($validated);
+
+        return redirect()->back()->with('success', "Valuation #{$evaluation->evaluation_number} status updated.");
+    }
+}
