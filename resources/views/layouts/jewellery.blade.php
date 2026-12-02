@@ -149,13 +149,9 @@
                 </span>
                 <span class="text-stone-300">22K: <strong class="text-gold-300 font-bold" id="ticker-rate-22k">₹{{ number_format($rate22k) }}/g</strong></span>
                 <span class="text-emerald_theme-700">|</span>
-                <span class="text-emerald-300 font-medium">22K 1 Pavan: <strong class="text-gold-300 font-extrabold bg-[#001711] px-1.5 py-0.5 rounded border border-emerald_theme-700" id="ticker-rate-pavan">₹{{ number_format($rate22k * 8) }}</strong></span>
+                <span class="text-stone-300">18K: <strong class="text-gold-300 font-bold" id="ticker-rate-18k">₹{{ number_format($rate18k) }}/g</strong></span>
                 <span class="text-emerald_theme-700">|</span>
-                <span class="text-stone-300">24K Pure: <strong class="text-gold-300 font-bold" id="ticker-rate-24k">₹{{ number_format($rate24k) }}/g</strong></span>
-                <span class="text-emerald_theme-700">|</span>
-                <span class="text-emerald-300">24K Cash Bhav: <strong class="text-white font-bold bg-emerald_theme-700 px-1.5 py-0.5 rounded">₹{{ number_format($cashCutRate24k) }}/g</strong></span>
-                <span class="text-emerald_theme-700">|</span>
-                <span class="text-stone-300">Old Gold: <strong class="text-gold-300 font-bold">₹{{ number_format($oldGoldBuyingRate24k) }}/g</strong></span>
+                <span class="text-emerald-300">Silver: <strong class="text-gold-300 font-bold" id="ticker-rate-silver">₹{{ number_format($rateSilver) }}/g</strong></span>
             </div>
 
             <div class="flex items-center gap-4 text-[11px] sm:text-xs">
