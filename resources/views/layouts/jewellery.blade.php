@@ -135,61 +135,7 @@
         $allNavCategories = \App\Models\JewelleryCategory::itemCategories()->where('is_active', true)->orderBy('sort_order')->get();
     @endphp
 
-    <!-- 1. LIVE GOLD & BULLION TOP TICKER BAR (ponn.in KERALA GOLD RATE API) -->
-    <div class="bg-[#00281e] text-gold-300 text-xs py-2 px-4 border-b border-[#001c15]">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 overflow-x-auto whitespace-nowrap py-0.5 scrollbar-none text-[11px] sm:text-xs">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald_theme-700 text-emerald-100 font-semibold border border-emerald_theme-500/50">
-                    <span class="w-2 h-2 rounded-full bg-gold-400 animate-ping"></span>
-                    @if(\App\Models\Setting::get('gold_rate_mode', 'automation') === 'manual')
-                        OFFICIAL BOARD RATES (LIVE)
-                    @else
-                        KERALA BULLION LIVE (ponn.in)
-                    @endif
-                </span>
-                <span class="text-stone-300">22K: <strong class="text-gold-300 font-bold" id="ticker-rate-22k">₹{{ number_format($rate22k) }}/g</strong></span>
-                <span class="text-emerald_theme-700">|</span>
-                <span class="text-stone-300">18K: <strong class="text-gold-300 font-bold" id="ticker-rate-18k">₹{{ number_format($rate18k) }}/g</strong></span>
-                <span class="text-emerald_theme-700">|</span>
-                <span class="text-emerald-300">Silver: <strong class="text-gold-300 font-bold" id="ticker-rate-silver">₹{{ number_format($rateSilver) }}/g</strong></span>
-            </div>
-
-            <div class="flex items-center gap-4 text-[11px] sm:text-xs">
-                <a href="{{ route('jewellery.cash_cutting.index') }}" class="text-gold-300 hover:text-white font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-coins text-gold-400"></i>
-                    <span>Cash Cutting</span>
-                </a>
-                <a href="{{ route('jewellery.old_gold.index') }}" class="text-gold-300 hover:text-white font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-scale-balanced text-gold-400"></i>
-                    <span>Old Gold Calc</span>
-                </a>
-                {{-- PAUSED: Investment Scheme
-                <a href="{{ route('jewellery.scheme.index') }}" class="text-emerald-100 hover:text-white font-bold bg-emerald_theme-700/80 px-2 py-0.5 rounded-full border border-emerald_theme-500/50">
-                    <i class="fa-solid fa-piggy-bank mr-1 text-gold-400"></i>Investment Scheme
-                </a>
-                --}}
-                @auth
-                    @if(auth()->user()->isAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="bg-gold-500 hover:bg-gold-400 text-stone-950 px-2.5 py-0.5 rounded font-bold text-[11px]">
-                            <i class="fa-solid fa-gauge mr-1"></i>Admin Desk
-                        </a>
-                    @else
-                        <span class="text-gold-300 font-semibold text-[11px]"><i class="fa-solid fa-user-check mr-1 text-gold-400"></i>{{ auth()->user()->name }}</span>
-                    @endif
-                @else
-                    <a href="{{ route('login') }}" class="text-gold-300 hover:text-white font-semibold text-[11px] transition-colors flex items-center gap-1">
-                        <i class="fa-regular fa-user text-[10px]"></i>
-                        <span>Sign In</span>
-                    </a>
-                    <a href="{{ route('register') }}" class="bg-gold-500 hover:bg-gold-400 text-stone-950 px-2.5 py-0.5 rounded font-bold text-[11px] transition-colors">
-                        Sign Up
-                    </a>
-                @endauth
-            </div>
-        </div>
-    </div>
-
-    <!-- 2. MAIN HEADER: SILK CREAM CANVAS WITH ROYAL EMERALD BRANDING -->
+    <!-- 1. MAIN HEADER: SILK CREAM CANVAS WITH ROYAL EMERALD BRANDING -->
     <header class="bg-[#FFFDF9]/95 backdrop-blur-md sticky top-0 z-40 border-b border-[#E8DFD1] shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-20">

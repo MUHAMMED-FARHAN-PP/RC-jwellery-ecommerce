@@ -164,7 +164,8 @@ class JewelleryPricingAndStoreTest extends TestCase
         $response = $this->get(route('jewellery.home'));
         $response->assertStatus(200);
         $response->assertSee('RC JEWELLERY');
-        $response->assertSee('KERALA BULLION LIVE');
+        $response->assertDontSee('KERALA BULLION LIVE');
+        $response->assertSee('22K Gold');
 
         // 2. Shop (Displays Item Categories, NOT Touch Categories to users)
         $shop = $this->get(route('jewellery.products.index'));
