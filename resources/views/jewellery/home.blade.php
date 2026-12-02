@@ -69,7 +69,7 @@
                                 </h3>
                             </div>
                             <span class="text-[11px] text-gold-800 font-semibold bg-gold-50 px-2.5 py-0.5 rounded-full border border-gold-300">
-                                24K Buying: ₹{{ number_format($oldGoldBuyingRate24k) }}/g
+                                Old Gold Rate: ₹{{ number_format($oldGoldBuyingRate24k) }}/g
                             </span>
                         </div>
 
