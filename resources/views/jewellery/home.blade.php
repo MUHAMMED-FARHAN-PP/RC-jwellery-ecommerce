@@ -26,31 +26,21 @@
                         Explore masterfully crafted gold jewellery with complete price transparency. Our prices are dynamically calculated with today's live bullion market rates and honest category-wise making charges.
                     </p>
 
-                    <!-- Rate Quick Bar with 24K, 22K (Gram & Kerala Pavan), Cash Cutting & Old Gold -->
-                    <div class="inline-flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 p-4 sm:p-4.5 rounded-2xl bg-[#001811]/85 backdrop-blur-md border border-gold-400/30 text-xs shadow-2xl">
+                    <!-- Rate Quick Bar with 22K, 18K and Silver Rates -->
+                    <div class="inline-flex flex-wrap items-center justify-center lg:justify-start gap-4 sm:gap-6 p-4 sm:p-4.5 rounded-2xl bg-[#001811]/85 backdrop-blur-md border border-gold-400/30 text-xs shadow-2xl">
                         <div>
-                            <div class="text-[10px] text-stone-300 uppercase tracking-wider">Kerala 22K (1g)</div>
+                            <div class="text-[10px] text-stone-300 uppercase tracking-wider">22K Gold</div>
                             <div class="text-gold-300 font-bold text-sm sm:text-base">₹{{ number_format($goldRate22k) }} <span class="text-[10px] font-normal text-stone-300">/g</span></div>
                         </div>
                         <div class="w-px h-8 bg-emerald_theme-700"></div>
                         <div>
-                            <div class="text-[10px] text-emerald-300 uppercase tracking-wider font-semibold">22K 1 Pavan (8g)</div>
-                            <div class="text-gold-300 font-extrabold text-sm sm:text-base">₹{{ number_format($goldRate22k * 8) }}</div>
+                            <div class="text-[10px] text-stone-300 uppercase tracking-wider">18K Gold</div>
+                            <div class="text-gold-300 font-bold text-sm sm:text-base">₹{{ number_format($goldRate18k) }} <span class="text-[10px] font-normal text-stone-300">/g</span></div>
                         </div>
                         <div class="w-px h-8 bg-emerald_theme-700"></div>
                         <div>
-                            <div class="text-[10px] text-stone-300 uppercase tracking-wider">24K Pure Gold</div>
-                            <div class="text-gold-300 font-bold text-sm sm:text-base">₹{{ number_format($goldRate24k) }} <span class="text-[10px] font-normal text-stone-300">/g</span></div>
-                        </div>
-                        <div class="w-px h-8 bg-emerald_theme-700"></div>
-                        <div>
-                            <div class="text-[10px] text-emerald-300 uppercase tracking-wider font-semibold">24K Cash Bhav</div>
-                            <div class="text-emerald-300 font-bold text-sm sm:text-base">₹{{ number_format($cashCutRate24k) }} <span class="text-[10px] font-normal text-emerald-200">/g</span></div>
-                        </div>
-                        <div class="w-px h-8 bg-emerald_theme-700"></div>
-                        <div>
-                            <div class="text-[10px] text-amber-300 uppercase tracking-wider font-semibold">Old Gold Buying</div>
-                            <div class="text-amber-300 font-bold text-sm sm:text-base">₹{{ number_format($oldGoldBuyingRate24k) }} <span class="text-[10px] font-normal text-amber-200">/g</span></div>
+                            <div class="text-[10px] text-emerald-300 uppercase tracking-wider font-semibold">Silver</div>
+                            <div class="text-emerald-300 font-bold text-sm sm:text-base">₹{{ number_format($silverRate) }} <span class="text-[10px] font-normal text-emerald-200">/g</span></div>
                         </div>
                     </div>
 
