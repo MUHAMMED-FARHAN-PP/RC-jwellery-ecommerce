@@ -15,7 +15,7 @@
                 Live Gold Price & Making Charge Calculator
             </h1>
             <p class="text-[#4a5f54] text-xs sm:text-sm mt-2">
-                Calculate the exact estimated price for any gold weight, purity, and jewellery category based on today's official live bullion gold rates.
+                Calculate the exact estimated price for any gold weight, purity, and touch making charge based on today's official bullion gold rates.
             </p>
         </div>
 
@@ -58,22 +58,19 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <!-- Left: Inputs & Options (Pearl Cream Card) -->
             <div class="lg:col-span-7 bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 shadow-xl border border-[#E8DFD1] space-y-6 text-[#00281e]">
-                <!-- Step 1: Jewellery Category -->
+                <!-- Step 1: Touch Base & Making Charge -->
                 <div>
                     <label class="block text-xs font-bold text-[#00563f] uppercase tracking-wider mb-2">
-                        1. Select Jewellery Category & Making Charge
+                        1. Select Touch Base &amp; Making Charge
                     </label>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        @foreach($categories as $cat)
-                            <button type="button" @click="selectCategory({{ $cat->id }})"
-                                    :class="categoryId === {{ $cat->id }} ? 'bg-[#00563f] border-[#00563f] ring-2 ring-[#00563f] text-white font-bold shadow' : 'bg-[#FAF7F2] hover:bg-[#F5EFEB] border-[#D8CEBC] text-[#2d473e]'"
-                                    class="p-3 rounded-xl border text-left transition-all flex flex-col justify-between">
-                                <div class="flex items-center gap-1.5 mb-1">
-                                    <i class="fa-solid {{ $cat->icon ?? 'fa-gem' }} text-xs" :class="categoryId === {{ $cat->id }} ? 'text-gold-300' : 'text-[#00563f]'"></i>
-                                    <span class="text-xs truncate">{{ $cat->name }}</span>
-                                </div>
-                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded" :class="categoryId === {{ $cat->id }} ? 'bg-[#004734] text-gold-200' : 'text-[#00563f] bg-[#E8F3EE] border border-emerald-200'">
-                                    {{ $cat->making_charge_label }}
+                    <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                        @foreach($touchCategories as $tc)
+                            <button type="button" @click="selectTouch({{ $tc->id }})"
+                                    :class="touchCategoryId === {{ $tc->id }} ? 'bg-[#00563f] border-[#00563f] ring-2 ring-[#00563f] text-white font-bold shadow' : 'bg-[#FAF7F2] hover:bg-[#F5EFEB] border-[#D8CEBC] text-[#2d473e]'"
+                                    class="p-2.5 rounded-xl border text-center transition-all flex flex-col items-center justify-between gap-1">
+                                <span class="text-xs font-bold">{{ $tc->effective_touch_label }}</span>
+                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded" :class="touchCategoryId === {{ $tc->id }} ? 'bg-[#004734] text-gold-200' : 'text-[#00563f] bg-[#E8F3EE] border border-emerald-200'">
+                                    {{ $tc->making_charge_label }}
                                 </span>
                             </button>
                         @endforeach
@@ -164,7 +161,7 @@
                     <div class="flex items-center justify-between pb-4 border-b border-emerald_theme-700/60">
                         <div>
                             <div class="font-serif text-xl font-bold text-gold-300">Detailed Cost Estimate</div>
-                            <div class="text-[11px] text-stone-300" x-text="categoryName + ' • ' + purity"></div>
+                            <div class="text-[11px] text-stone-300" x-text="touchName + ' • ' + purity"></div>
                         </div>
                         <span class="px-2 py-0.5 rounded bg-[#001711] text-gold-300 text-[10px] font-bold border border-gold-500/30">
                             LIVE CALC
@@ -223,15 +220,15 @@
 
                     <!-- Actions -->
                     <div class="mt-6 pt-4 border-t border-emerald_theme-700/60 space-y-2.5">
-                        <a :href="'https://wa.me/{{ \App\Models\Setting::get('whatsapp_number', '919876543210') }}?text=' + encodeURIComponent('Hi RC Jewellery, I calculated an estimate on your website for ' + categoryName + ' in ' + purity + ', Weight: ' + weight + 'g. Estimated Price: ₹' + formatNumber(totalPrice) + '. Please share available designs.')"
+                        <a :href="'https://wa.me/{{ \App\Models\Setting::get('whatsapp_number', '919876543210') }}?text=' + encodeURIComponent('Hi RC Jewellery, I calculated an estimate on your website for ' + touchName + ' in ' + purity + ', Weight: ' + weight + 'g. Estimated Price: ₹' + formatNumber(totalPrice) + '. Please share available designs.')"
                            target="_blank" class="w-full flex items-center justify-center gap-2 py-3 bg-[#001c15] hover:bg-[#00241b] text-emerald-300 font-bold rounded-xl text-xs transition-colors border border-emerald_theme-700 shadow">
                             <i class="fa-brands fa-whatsapp text-sm text-emerald-400"></i>
                             <span>Inquire via WhatsApp with Quote</span>
                         </a>
 
-                        <a :href="'{{ route('jewellery.products.index') }}?category=' + categorySlug" class="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-stone-950 font-bold rounded-xl text-xs transition-colors shadow">
+                        <a href="{{ route('jewellery.products.index') }}" class="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-stone-950 font-bold rounded-xl text-xs transition-colors shadow">
                             <i class="fa-solid fa-gem text-xs"></i>
-                            <span>Browse In-Stock <span x-text="categoryName"></span></span>
+                            <span>Browse In-Stock Jewellery</span>
                         </a>
                     </div>
                 </div>
@@ -247,7 +244,7 @@
         return {
             weight: {{ request('weight', 8) }},
             purity: '{{ request('purity', '22K') }}',
-            categoryId: {{ request('category_id', $categories->first()?->id ?? 1) }},
+            touchCategoryId: {{ (int) request('touch_category_id', $touchCategories->firstWhere('slug', 'touch-95')?->id ?? $touchCategories->first()?->id ?? 1) }},
             stoneCost: 0,
             rates: {
                 '24K': {{ \App\Models\MetalRate::getRate('gold', '24K') }},
@@ -255,19 +252,17 @@
                 '18K': {{ \App\Models\MetalRate::getRate('gold', '18K') }},
                 '14K': {{ \App\Models\MetalRate::getRate('gold', '14K') }}
             },
-            categories: {
-                @foreach($categories as $cat)
-                    {{ $cat->id }}: {
-                        name: '{{ addslashes($cat->name) }}',
-                        slug: '{{ $cat->slug }}',
-                        type: '{{ $cat->making_charge_type }}',
-                        value: {{ $cat->making_charge_value }},
-                        label: '{{ addslashes($cat->making_charge_label) }}'
+            touchCategories: {
+                @foreach($touchCategories as $tc)
+                    {{ $tc->id }}: {
+                        name: '{{ addslashes($tc->effective_touch_label) }}',
+                        type: '{{ $tc->making_charge_type }}',
+                        value: {{ (float) $tc->making_charge_value }},
+                        label: '{{ addslashes($tc->making_charge_label) }}'
                     },
                 @endforeach
             },
-            categoryName: '',
-            categorySlug: '',
+            touchName: '',
             makingChargeLabel: '',
             appliedRate: 0,
             goldValue: 0,
@@ -277,16 +272,15 @@
             totalPrice: 0,
 
             init() {
-                this.selectCategory(this.categoryId);
+                this.selectTouch(this.touchCategoryId);
             },
 
-            selectCategory(id) {
-                this.categoryId = id;
-                const cat = this.categories[id];
-                if (cat) {
-                    this.categoryName = cat.name;
-                    this.categorySlug = cat.slug;
-                    this.makingChargeLabel = cat.label;
+            selectTouch(id) {
+                this.touchCategoryId = id;
+                const tc = this.touchCategories[id];
+                if (tc) {
+                    this.touchName = tc.name;
+                    this.makingChargeLabel = tc.label;
                 }
                 this.recalculate();
             },
@@ -295,18 +289,17 @@
                 this.appliedRate = this.rates[this.purity] || 11420;
                 this.goldValue = Math.round(this.weight * this.appliedRate);
 
-                const cat = this.categories[this.categoryId];
-                if (cat) {
-                    if (cat.type === 'per_gram') {
-                        this.makingCharge = Math.round(this.weight * cat.value);
-                    } else if (cat.type === 'flat') {
-                        this.makingCharge = Math.round(cat.value);
+                const tc = this.touchCategories[this.touchCategoryId];
+                if (tc) {
+                    if (tc.type === 'per_gram') {
+                        this.makingCharge = Math.round(this.weight * tc.value);
+                    } else if (tc.type === 'flat') {
+                        this.makingCharge = Math.round(tc.value);
                     } else {
-                        // percentage
-                        this.makingCharge = Math.round((this.goldValue * cat.value) / 100);
+                        this.makingCharge = Math.round((this.goldValue * tc.value) / 100);
                     }
                 } else {
-                    this.makingCharge = Math.round((this.goldValue * 12) / 100);
+                    this.makingCharge = Math.round((this.goldValue * 10) / 100);
                 }
 
                 this.subtotal = this.goldValue + this.makingCharge + (this.stoneCost || 0);

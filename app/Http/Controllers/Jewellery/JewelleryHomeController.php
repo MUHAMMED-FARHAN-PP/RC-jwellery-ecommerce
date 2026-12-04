@@ -74,14 +74,14 @@ class JewelleryHomeController extends Controller
      */
     public function calculator(): View
     {
-        $categories = JewelleryCategory::itemCategories()
+        $touchCategories = JewelleryCategory::touchCategories()
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->get();
 
         $rates = MetalRate::getAllActive();
 
-        return view('jewellery.calculator', compact('categories', 'rates'));
+        return view('jewellery.calculator', compact('touchCategories', 'rates'));
     }
 
     /**
