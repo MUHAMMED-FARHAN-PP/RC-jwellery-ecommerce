@@ -276,15 +276,32 @@
                         <label class="font-bold text-stone-800 text-xs">
                             Old Gold Buying Rate (₹ / gram, 24K Basis)
                         </label>
-                        <span class="text-[10px] text-amber-800 font-bold uppercase">Scrap Meltdown Bhav</span>
+                        <span class="text-[10px] text-amber-800 font-bold uppercase">Scrap Buying Bhav</span>
                     </div>
                     <div class="relative">
                         <span class="absolute left-3 top-2.5 text-stone-400 font-bold text-xs">₹</span>
                         <input type="number" step="1" min="1" required name="old_gold_buying_rate_24k" x-model.number="oldGold24k" class="w-full pl-7 pr-3 py-2 rounded-xl border border-stone-300 text-sm font-bold text-stone-900 focus:ring-2 focus:ring-[#00563f]">
                     </div>
                     <div class="flex justify-between items-center text-[10px] text-stone-500">
-                        <span>Used by Old Gold Calculator for 100% exchange & cash buyback</span>
+                        <span>Used by Old Gold Calculator for 100% exchange &amp; cash buyback</span>
                         <span class="text-amber-800 font-bold" x-text="'Diff: ₹' + (purity24k - oldGold24k) + '/g'"></span>
+                    </div>
+                </div>
+
+                <!-- Old Gold Selling Rate -->
+                <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-2 sm:col-span-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-bold text-stone-800 text-xs">
+                            Old Gold Selling Rate (₹ / gram, 24K Basis)
+                        </label>
+                        <span class="text-[10px] text-emerald-700 font-bold uppercase">Old Gold Resale Bhav</span>
+                    </div>
+                    <div class="relative">
+                        <span class="absolute left-3 top-2.5 text-stone-400 font-bold text-xs">₹</span>
+                        <input type="number" step="1" min="1" name="old_gold_selling_rate_24k" value="{{ $oldGoldSellingRate24k }}" class="w-full pl-7 pr-3 py-2 rounded-xl border border-stone-300 text-sm font-bold text-stone-900 focus:ring-2 focus:ring-[#00563f]">
+                    </div>
+                    <div class="text-[10px] text-stone-500">
+                        Admin selling rate for refined / melted old gold (also editable on the Old Gold Exchange Desk).
                     </div>
                 </div>
             </div>

@@ -1580,4 +1580,28 @@ class JewelleryPricingAndStoreTest extends TestCase
             'gross_weight' => 2.0,
         ]);
     }
+
+    /**
+     * Test admin can configure both Old Gold Buying & Selling rates on Old Gold & Metal Rates pages.
+     */
+    public function test_admin_can_update_old_gold_buying_and_selling_rates(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $oldGoldPage = $this->actingAs($admin)->get(route('admin.old_gold.index'));
+        $oldGoldPage->assertStatus(200);
+        $oldGoldPage->assertSee('Old Gold Selling Rate');
+
+        $this->actingAs($admin)->post(route('admin.old_gold.rate'), [
+            'old_gold_buying_rate' => 12350,
+            'old_gold_selling_rate' => 12490,
+        ])->assertRedirect();
+
+        $this->assertEquals(12350.00, MetalRate::getOldGoldBuyingRate24k());
+        $this->assertEquals(12490.00, MetalRate::getOldGoldSellingRate24k());
+
+        $metalRatesPage = $this->actingAs($admin)->get(route('admin.metal-rates.index'));
+        $metalRatesPage->assertStatus(200);
+        $metalRatesPage->assertSee('Old Gold Selling Rate');
+    }
 }

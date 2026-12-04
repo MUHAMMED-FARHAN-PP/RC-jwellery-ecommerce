@@ -23,41 +23,49 @@
     <!-- Rate Updater Box & Quick Statistics Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
-        <!-- Old Gold Buying Rate Update Form (5 cols) -->
+        <!-- Old Gold Buying & Selling Rate Update Form (5 cols) -->
         <div class="lg:col-span-5 bg-gradient-to-br from-emerald_theme-900 to-emerald_theme-800 rounded-3xl p-6 text-white shadow-lg space-y-4">
             <div class="flex items-center justify-between border-b border-white/10 pb-3">
                 <div class="flex items-center gap-2">
                     <span class="w-8 h-8 rounded-xl bg-gold-400 text-emerald_theme-950 flex items-center justify-center text-sm font-bold">
                         <i class="fa-solid fa-scale-balanced"></i>
                     </span>
-                    <h4 class="font-serif font-bold text-base text-white">Old Gold 24K Buying Bhav</h4>
+                    <h4 class="font-serif font-bold text-base text-white">Old Gold 24K Buying &amp; Selling Bhav</h4>
                 </div>
                 <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-gold-300 text-[10px] font-bold uppercase">
                     Admin Controlled
                 </span>
             </div>
 
-            <div class="bg-black/20 p-4 rounded-2xl border border-white/10 flex items-center justify-between text-xs">
-                <div>
-                    <div class="text-[10px] text-stone-300 uppercase">Today's Scrap Buying Rate</div>
-                    <div class="text-2xl font-black text-gold-300 mt-0.5">₹{{ number_format($buyingRate24k) }}</div>
-                    <div class="text-[10px] text-emerald-200">Per gram 100% fine gold</div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="bg-black/20 p-3.5 rounded-2xl border border-white/10">
+                    <div class="text-[10px] text-stone-300 uppercase">Scrap Buying Rate</div>
+                    <div class="text-xl font-black text-gold-300 mt-0.5">₹{{ number_format($buyingRate24k) }}</div>
+                    <div class="text-[10px] text-emerald-200">Per gram fine gold</div>
                 </div>
-                <div class="text-right text-stone-300 text-[11px]">
-                    Applied across all Touch calculations with 1% standard melting crucible factor.
+                <div class="bg-black/20 p-3.5 rounded-2xl border border-emerald-400/30">
+                    <div class="text-[10px] text-emerald-300 uppercase font-semibold">Old Gold Selling Rate</div>
+                    <div class="text-xl font-black text-emerald-300 mt-0.5">₹{{ number_format($sellingRate24k) }}</div>
+                    <div class="text-[10px] text-stone-300">Per gram resale</div>
                 </div>
             </div>
 
             <form action="{{ route('admin.old_gold.rate') }}" method="POST" class="space-y-3 pt-1">
                 @csrf
-                <div>
-                    <label class="block text-[11px] font-semibold text-stone-200 mb-1">Update Scrap Gold Buying Rate (₹ / gram)</label>
-                    <div class="flex gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-stone-200 mb-1">Buying Rate (₹ / gram)</label>
                         <input type="number" step="1" min="1" name="old_gold_buying_rate" value="{{ $buyingRate24k }}" required class="w-full px-3.5 py-2.5 rounded-xl bg-white text-stone-900 font-bold text-sm focus:ring-2 focus:ring-gold-400 focus:outline-none">
-                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-emerald_theme-950 font-bold text-xs uppercase tracking-wider transition shadow whitespace-nowrap">
-                            Update Rate
-                        </button>
                     </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-emerald-200 mb-1">Selling Rate (₹ / gram)</label>
+                        <input type="number" step="1" min="1" name="old_gold_selling_rate" value="{{ $sellingRate24k }}" required class="w-full px-3.5 py-2.5 rounded-xl bg-white text-stone-900 font-bold text-sm focus:ring-2 focus:ring-emerald-400 focus:outline-none">
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-emerald_theme-950 font-bold text-xs uppercase tracking-wider transition shadow whitespace-nowrap">
+                        Update Buying &amp; Selling Rates
+                    </button>
                 </div>
             </form>
         </div>

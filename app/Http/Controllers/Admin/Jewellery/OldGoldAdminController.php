@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Jewellery;
 use App\Http\Controllers\Controller;
 use App\Models\MetalRate;
 use App\Models\OldGoldEvaluation;
+use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -33,6 +34,7 @@ class OldGoldAdminController extends Controller
 
         $evaluations = $query->paginate(15)->withQueryString();
         $buyingRate24k = MetalRate::getOldGoldBuyingRate24k();
+        $sellingRate24k = MetalRate::getOldGoldSellingRate24k();
 
         $stats = [
             'total_evaluations' => OldGoldEvaluation::count(),
@@ -40,25 +42,35 @@ class OldGoldAdminController extends Controller
             'total_exchange_value' => OldGoldEvaluation::sum('total_exchange_value'),
         ];
 
-        return view('admin.jewellery.old_gold.index', compact('evaluations', 'buyingRate24k', 'stats'));
+        return view('admin.jewellery.old_gold.index', compact('evaluations', 'buyingRate24k', 'sellingRate24k', 'stats'));
     }
 
     /**
-     * Update Old Gold Buying Rate per gram
+     * Update Old Gold Buying & Selling Rates per gram
      */
     public function updateRate(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'old_gold_buying_rate' => 'required|numeric|min:1',
+            'old_gold_selling_rate' => 'nullable|numeric|min:1',
         ]);
 
         $rate24k = MetalRate::where('metal', 'gold')->where('purity', '24K')->first();
         if ($rate24k) {
             $rate24k->update(['old_gold_buying_rate' => $validated['old_gold_buying_rate']]);
-            MetalRate::clearRateCache('gold', '24K');
         }
 
-        return redirect()->back()->with('success', "Old Gold Buying Rate updated to ₹" . number_format($validated['old_gold_buying_rate']) . " / gram.");
+        if (isset($validated['old_gold_selling_rate']) && $validated['old_gold_selling_rate'] !== null) {
+            Setting::set('old_gold_selling_rate_24k', (string) $validated['old_gold_selling_rate']);
+        }
+
+        MetalRate::clearRateCache('gold', '24K');
+
+        $sellMsg = isset($validated['old_gold_selling_rate'])
+            ? " | Selling Rate: ₹" . number_format((float) $validated['old_gold_selling_rate']) . "/g"
+            : '';
+
+        return redirect()->back()->with('success', "Old Gold Buying Rate updated to ₹" . number_format((float) $validated['old_gold_buying_rate']) . "/g{$sellMsg}.");
     }
 
     /**

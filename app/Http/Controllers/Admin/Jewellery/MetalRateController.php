@@ -53,6 +53,8 @@ class MetalRateController extends Controller
         $rate18k = $rates->firstWhere('purity', '18K');
         $rate14k = $rates->firstWhere('purity', '14K');
         $rateSilver = $rates->firstWhere('metal', 'silver');
+        $cashCutSellRate24k = MetalRate::getCashCuttingSellRate24k();
+        $oldGoldSellingRate24k = MetalRate::getOldGoldSellingRate24k();
 
         return view('admin.jewellery.metal_rates.index', compact(
             'rates',
@@ -63,7 +65,9 @@ class MetalRateController extends Controller
             'rate22k',
             'rate18k',
             'rate14k',
-            'rateSilver'
+            'rateSilver',
+            'cashCutSellRate24k',
+            'oldGoldSellingRate24k'
         ));
     }
 
@@ -147,8 +151,13 @@ class MetalRateController extends Controller
             'rates.*.rate_per_gram' => 'required|numeric|min:1',
             'cash_cutting_rate_24k' => 'nullable|numeric|min:1',
             'old_gold_buying_rate_24k' => 'nullable|numeric|min:1',
+            'old_gold_selling_rate_24k' => 'nullable|numeric|min:1',
             'notes' => 'nullable|string|max:255',
         ]);
+
+        if ($request->filled('old_gold_selling_rate_24k')) {
+            Setting::set('old_gold_selling_rate_24k', (string) $request->input('old_gold_selling_rate_24k'));
+        }
 
         $userId = Auth::id();
         $notes = $request->input('notes', 'Admin manual daily rate update');

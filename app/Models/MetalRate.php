@@ -123,6 +123,20 @@ class MetalRate extends Model
     }
 
     /**
+     * Get Old Gold selling / resale rate per gram (24K fine gold basis)
+     */
+    public static function getOldGoldSellingRate24k(): float
+    {
+        return Cache::remember('metal_rate_old_gold_selling_24k', 300, function () {
+            $saved = (float) Setting::get('old_gold_selling_rate_24k', '0');
+            if ($saved > 0) {
+                return $saved;
+            }
+            return round(static::getOldGoldBuyingRate24k() + 100.00, 2);
+        });
+    }
+
+    /**
      * Get Kerala 22K 1 Pavan (8 grams) official rate
      */
     public static function getKeralaPavanRate22k(): float
@@ -140,6 +154,7 @@ class MetalRate extends Model
         Cache::forget('metal_rate_24k_cash_cut');
         Cache::forget('metal_rate_24k_cash_cut_sell');
         Cache::forget('metal_rate_old_gold_buying_24k');
+        Cache::forget('metal_rate_old_gold_selling_24k');
     }
 
     /**
