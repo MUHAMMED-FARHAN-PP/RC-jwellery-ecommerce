@@ -147,9 +147,9 @@
                             <div>Touch 75</div>
                             <div class="text-[10px] opacity-75">18K Diamond</div>
                         </button>
-                        <button type="button" @click="setTouch(99.5)" :class="touchPurity == 99.5 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
-                            <div>Touch 99.5</div>
-                            <div class="text-[10px] opacity-75">24K Bullion</div>
+                        <button type="button" @click="setTouch(99.9)" :class="touchPurity == 99.9 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
+                            <div>Touch 99.9</div>
+                            <div class="text-[10px] opacity-75">24K Pure</div>
                         </button>
                     </div>
 

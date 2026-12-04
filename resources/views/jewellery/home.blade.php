@@ -76,7 +76,33 @@
                         <!-- Mini Old Gold Calculator with Alpine.js -->
                         <div x-data="homeOldGoldCalculator({{ $oldGoldBuyingRate24k }})" class="mt-4 space-y-3.5 text-xs">
                             
-                            <!-- 1. Gross Weight of Old Gold -->
+                            <!-- 1. Gold Touch Purity (Placed before Gross Weight) -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label class="text-stone-700 font-semibold">Gold Purity / Touch</label>
+                                    <span class="text-emerald_theme-700 font-bold" x-text="'Touch ' + touchPurity + '%'"></span>
+                                </div>
+                                <div class="grid grid-cols-4 gap-1.5">
+                                    <button type="button" @click="setTouch(99.9)" :class="touchPurity == 99.9 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
+                                        <div class="font-bold text-[11px]">Touch 99.9</div>
+                                        <div class="text-[9px] opacity-80">24K Pure</div>
+                                    </button>
+                                    <button type="button" @click="setTouch(91.6)" :class="touchPurity == 91.6 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
+                                        <div class="font-bold text-[11px]">Touch 92</div>
+                                        <div class="text-[9px] opacity-80">22K 916</div>
+                                    </button>
+                                    <button type="button" @click="setTouch(85.0)" :class="touchPurity == 85.0 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
+                                        <div class="font-bold text-[11px]">Touch 85</div>
+                                        <div class="text-[9px] opacity-80">20K KDM</div>
+                                    </button>
+                                    <button type="button" @click="setTouch(75.0)" :class="touchPurity == 75.0 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
+                                        <div class="font-bold text-[11px]">Touch 75</div>
+                                        <div class="text-[9px] opacity-80">18K Gold</div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 2. Gross Weight of Old Gold -->
                             <div>
                                 <div class="flex justify-between items-center mb-1">
                                     <label class="text-stone-700 font-semibold">Old Gold Gross Weight</label>
@@ -93,7 +119,7 @@
                                 </div>
                             </div>
 
-                            <!-- 2. Stone / Wax Deduction -->
+                            <!-- 3. Stone / Wax Deduction -->
                             <div>
                                 <div class="flex justify-between items-center mb-1">
                                     <label class="text-stone-700 font-semibold">Stone / Wax / Lac Deduction</label>
@@ -105,32 +131,6 @@
                                 </div>
                             </div>
 
-                            <!-- 3. Gold Touch Purity -->
-                            <div>
-                                <div class="flex justify-between items-center mb-1">
-                                    <label class="text-stone-700 font-semibold">Gold Purity / Touch</label>
-                                    <span class="text-emerald_theme-700 font-bold" x-text="'Touch ' + touchPurity + '%'"></span>
-                                </div>
-                                <div class="grid grid-cols-4 gap-1.5">
-                                    <button type="button" @click="setTouch(91.6)" :class="touchPurity == 91.6 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
-                                        <div class="font-bold text-[11px]">Touch 92</div>
-                                        <div class="text-[9px] opacity-80">22K 916</div>
-                                    </button>
-                                    <button type="button" @click="setTouch(85.0)" :class="touchPurity == 85.0 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
-                                        <div class="font-bold text-[11px]">Touch 85</div>
-                                        <div class="text-[9px] opacity-80">20K KDM</div>
-                                    </button>
-                                    <button type="button" @click="setTouch(75.0)" :class="touchPurity == 75.0 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
-                                        <div class="font-bold text-[11px]">Touch 75</div>
-                                        <div class="text-[9px] opacity-80">18K Gold</div>
-                                    </button>
-                                    <button type="button" @click="setTouch(99.5)" :class="touchPurity == 99.5 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
-                                        <div class="font-bold text-[11px]">Touch 99.5</div>
-                                        <div class="text-[9px] opacity-80">24K Pure</div>
-                                    </button>
-                                </div>
-                            </div>
-
                             <!-- 4. Estimated Meltdown Receipt Box -->
                             <div class="bg-[#FAF7F2] p-3.5 rounded-xl border border-[#E8DFD1] space-y-1.5 text-[11px]">
                                 <div class="flex justify-between text-stone-600">
@@ -138,11 +138,7 @@
                                     <span class="text-[#003326] font-semibold" x-text="netMeltingWeight.toFixed(2) + ' g'"></span>
                                 </div>
                                 <div class="flex justify-between text-stone-600">
-                                    <span>Fine 24K Equivalent (after 1% melt loss):</span>
-                                    <span class="text-[#003326] font-semibold" x-text="fineGoldGrams.toFixed(3) + ' g'"></span>
-                                </div>
-                                <div class="flex justify-between text-stone-600">
-                                    <span>24K Scrap Buying Rate:</span>
+                                    <span>Old Gold Rate:</span>
                                     <span class="text-[#003326] font-mono font-semibold">₹{{ number_format($oldGoldBuyingRate24k) }}/g</span>
                                 </div>
                                 <div class="pt-2 border-t border-[#E8DFD1] flex justify-between items-baseline">
@@ -151,10 +147,6 @@
                                         <span class="text-[10px] text-emerald_theme-700 font-medium">100% Full Value on New Jewellery</span>
                                     </div>
                                     <span class="font-serif font-extrabold text-emerald_theme-700 text-lg" x-text="'₹' + formatMoney(exchangeValue)"></span>
-                                </div>
-                                <div class="pt-1 flex justify-between items-center text-[10px] text-stone-500 border-t border-[#E8DFD1]/60">
-                                    <span>Instant Cash / Bank Payout:</span>
-                                    <span class="font-semibold text-stone-800" x-text="'₹' + formatMoney(cashPayoutValue)"></span>
                                 </div>
                             </div>
 
