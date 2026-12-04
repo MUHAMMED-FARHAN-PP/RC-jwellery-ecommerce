@@ -26,8 +26,13 @@
                         Explore masterfully crafted gold jewellery with complete price transparency. Our prices are dynamically calculated with today's live bullion market rates and honest category-wise making charges.
                     </p>
 
-                    <!-- Rate Quick Bar with 22K, 18K and Silver Rates -->
-                    <div class="inline-flex flex-wrap items-center justify-center lg:justify-start gap-4 sm:gap-6 p-4 sm:p-4.5 rounded-2xl bg-[#001811]/85 backdrop-blur-md border border-gold-400/30 text-xs shadow-2xl">
+                    <!-- Rate Quick Bar with 24K, 22K, 18K and Silver Rates -->
+                    <div class="inline-flex flex-wrap items-center justify-center lg:justify-start gap-4 sm:gap-5 p-4 sm:p-4.5 rounded-2xl bg-[#001811]/85 backdrop-blur-md border border-gold-400/30 text-xs shadow-2xl">
+                        <div>
+                            <div class="text-[10px] text-stone-300 uppercase tracking-wider">24K Gold</div>
+                            <div class="text-gold-300 font-bold text-sm sm:text-base">₹{{ number_format($goldRate24k) }} <span class="text-[10px] font-normal text-stone-300">/g</span></div>
+                        </div>
+                        <div class="w-px h-8 bg-emerald_theme-700"></div>
                         <div>
                             <div class="text-[10px] text-stone-300 uppercase tracking-wider">22K Gold</div>
                             <div class="text-gold-300 font-bold text-sm sm:text-base">₹{{ number_format($goldRate22k) }} <span class="text-[10px] font-normal text-stone-300">/g</span></div>
@@ -82,10 +87,14 @@
                                     <label class="text-stone-700 font-semibold">Gold Purity / Touch</label>
                                     <span class="text-emerald_theme-700 font-bold" x-text="'Touch ' + touchPurity + '%'"></span>
                                 </div>
-                                <div class="grid grid-cols-4 gap-1.5">
+                                <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                                     <button type="button" @click="setTouch(99.9)" :class="touchPurity == 99.9 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
                                         <div class="font-bold text-[11px]">Touch 99.9</div>
                                         <div class="text-[9px] opacity-80">24K Pure</div>
+                                    </button>
+                                    <button type="button" @click="setTouch(99.5)" :class="touchPurity == 99.5 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
+                                        <div class="font-bold text-[11px]">Touch 99.5</div>
+                                        <div class="text-[9px] opacity-80">24K Bullion</div>
                                     </button>
                                     <button type="button" @click="setTouch(91.6)" :class="touchPurity == 91.6 ? 'bg-emerald_theme-600 text-white font-bold border-emerald_theme-600 shadow' : 'bg-[#FAF7F2] text-stone-700 hover:bg-[#F5EFEB] border-[#E8DFD1]'" class="py-1.5 px-1 rounded-xl text-center border transition">
                                         <div class="font-bold text-[11px]">Touch 92</div>

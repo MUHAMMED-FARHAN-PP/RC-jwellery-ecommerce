@@ -7,6 +7,7 @@ use App\Models\JewelleryItem;
 use App\Models\JewelleryOrder;
 use App\Models\JewelleryOrderItem;
 use App\Models\MetalRate;
+use App\Models\OldGoldEvaluation;
 use App\Models\Setting;
 use App\Services\JewelleryPriceCalculator;
 use Illuminate\Http\RedirectResponse;
@@ -189,6 +190,7 @@ class JewelleryCartController extends Controller
         $grandTotal = round($subtotal + $totalGst);
 
         $rates = MetalRate::getAllActive();
+        $oldGoldBuyingRate24k = MetalRate::getOldGoldBuyingRate24k();
 
         return view('jewellery.cart.checkout', compact(
             'cartItems',
@@ -199,7 +201,8 @@ class JewelleryCartController extends Controller
             'gstPercent',
             'totalGst',
             'grandTotal',
-            'rates'
+            'rates',
+            'oldGoldBuyingRate24k'
         ));
     }
 
@@ -218,6 +221,10 @@ class JewelleryCartController extends Controller
             'pincode' => 'required|string|max:10',
             'payment_method' => 'required|in:cod,upi,bank_transfer,store_pickup',
             'notes' => 'nullable|string|max:1000',
+            'exchange_old_gold' => 'nullable|boolean',
+            'exchange_touch_purity' => 'nullable|numeric|min:50|max:100',
+            'exchange_gold_weight' => 'nullable|numeric|min:0.1|max:1000',
+            'exchange_deduction_weight' => 'nullable|numeric|min:0|max:500',
         ]);
 
         $cart = session()->get('jewellery_cart', []);
@@ -316,6 +323,46 @@ class JewelleryCartController extends Controller
             $gstPercent = (float) Setting::get('gst_rate', 3.00);
             $totalTax = round(($subtotal * $gstPercent) / 100, 2);
             $grandTotal = round($subtotal + $totalTax);
+            $orderNotes = $validated['notes'] ?? '';
+
+            if (!empty($validated['exchange_old_gold']) && !empty($validated['exchange_gold_weight'])) {
+                $exchangeGross = (float) $validated['exchange_gold_weight'];
+                $exchangeDed = (float) ($validated['exchange_deduction_weight'] ?? 0);
+                $exchangeTouch = (float) ($validated['exchange_touch_purity'] ?? 91.6);
+                $exchangeRate24k = MetalRate::getOldGoldBuyingRate24k();
+
+                $exchangeCalc = JewelleryPriceCalculator::calculateOldGold(
+                    $exchangeGross,
+                    $exchangeDed,
+                    $exchangeTouch,
+                    1.00,
+                    $exchangeRate24k
+                );
+                $exchangeCredit = (float) $exchangeCalc['exchange_value'];
+                $grandTotal = max(0, round($grandTotal - $exchangeCredit));
+
+                $exchangeNote = "[Old Gold Exchange: {$exchangeCalc['net_melting_weight']}g @ Touch {$exchangeTouch}% = -₹" . number_format($exchangeCredit) . "]";
+                $orderNotes = trim($orderNotes . ' ' . $exchangeNote);
+
+                OldGoldEvaluation::create([
+                    'evaluation_number' => 'OGE-' . date('Ymd') . '-' . strtoupper(Str::random(4)),
+                    'customer_name' => $validated['customer_name'],
+                    'customer_mobile' => $validated['customer_phone'],
+                    'item_description' => "Old Gold Exchange on Order #{$orderNumber}",
+                    'gross_weight' => $exchangeGross,
+                    'stone_wax_deduction' => $exchangeDed,
+                    'net_melting_weight' => $exchangeCalc['net_melting_weight'],
+                    'touch_purity' => $exchangeTouch,
+                    'melting_loss_percent' => $exchangeCalc['melting_loss_percent'],
+                    'fine_gold_grams' => $exchangeCalc['fine_gold_weight'],
+                    'applied_buying_rate' => $exchangeRate24k,
+                    'total_exchange_value' => $exchangeCredit,
+                    'cash_payout_value' => $exchangeCalc['cash_payout_value'],
+                    'exchange_type' => 'exchange_jewellery',
+                    'status' => 'pending',
+                    'admin_notes' => "Linked to Order #{$orderNumber}",
+                ]);
+            }
 
             $order->update([
                 'gold_total' => $totalGoldAmount,
@@ -324,6 +371,7 @@ class JewelleryCartController extends Controller
                 'tax_percent' => $gstPercent,
                 'tax_total' => $totalTax,
                 'grand_total' => $grandTotal,
+                'notes' => $orderNotes ?: null,
             ]);
 
             return $order;

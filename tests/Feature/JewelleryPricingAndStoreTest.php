@@ -1526,4 +1526,58 @@ class JewelleryPricingAndStoreTest extends TestCase
         $this->assertEquals('paid', $booking->payment_status);
         $this->assertEquals('confirmed', $booking->booking_status);
     }
+
+    /**
+     * Test landing page shows 24K/22K/18K/Silver rates, 5 touch presets, and checkout supports Exchange Old Gold.
+     */
+    public function test_landing_rates_and_checkout_old_gold_exchange(): void
+    {
+        $home = $this->get(route('jewellery.home'));
+        $home->assertStatus(200);
+        $home->assertSee('24K Gold');
+        $home->assertSee('22K Gold');
+        $home->assertSee('18K Gold');
+        $home->assertSee('Silver');
+        $home->assertSee('Touch 99.9');
+        $home->assertSee('Touch 99.5');
+
+        $customer = User::where('role', 'customer')->firstOrFail();
+        $item = JewelleryItem::firstOrFail();
+        $itemPrice = (float) $item->calculated_price;
+
+        $this->actingAs($customer)->post(route('jewellery.cart.add'), [
+            'jewellery_item_id' => $item->id,
+            'quantity' => 1,
+        ]);
+
+        $checkout = $this->actingAs($customer)->get(route('jewellery.checkout'));
+        $checkout->assertStatus(200);
+        $checkout->assertSee('Exchange Old Gold');
+
+        $orderRes = $this->actingAs($customer)->post(route('jewellery.order.place'), [
+            'customer_name' => $customer->name,
+            'customer_email' => $customer->email,
+            'customer_phone' => '+91 98765 44332',
+            'shipping_address' => '42 MG Road, Ravipuram',
+            'city' => 'Kochi',
+            'state' => 'Kerala',
+            'pincode' => '682016',
+            'payment_method' => 'cod',
+            'exchange_old_gold' => '1',
+            'exchange_touch_purity' => '91.6',
+            'exchange_gold_weight' => '2.0',
+            'exchange_deduction_weight' => '0',
+        ]);
+        $orderRes->assertRedirect();
+
+        $order = \App\Models\JewelleryOrder::latest('id')->firstOrFail();
+        $this->assertLessThan($itemPrice, (float) $order->grand_total);
+        $this->assertStringContainsString('Old Gold Exchange', (string) $order->notes);
+
+        $this->assertDatabaseHas('old_gold_evaluations', [
+            'customer_mobile' => '+91 98765 44332',
+            'exchange_type' => 'exchange_jewellery',
+            'gross_weight' => 2.0,
+        ]);
+    }
 }

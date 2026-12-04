@@ -134,7 +134,15 @@
                     </div>
                     
                     <!-- Touch Preset Quick Pills -->
-                    <div class="grid grid-cols-4 gap-2 pt-1">
+                    <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 pt-1">
+                        <button type="button" @click="setTouch(99.9)" :class="touchPurity == 99.9 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
+                            <div>Touch 99.9</div>
+                            <div class="text-[10px] opacity-75">24K Pure</div>
+                        </button>
+                        <button type="button" @click="setTouch(99.5)" :class="touchPurity == 99.5 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
+                            <div>Touch 99.5</div>
+                            <div class="text-[10px] opacity-75">24K Bullion</div>
+                        </button>
                         <button type="button" @click="setTouch(91.6)" :class="touchPurity == 91.6 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
                             <div>Touch 92</div>
                             <div class="text-[10px] opacity-75">22K Hallmark</div>
@@ -146,10 +154,6 @@
                         <button type="button" @click="setTouch(75.0)" :class="touchPurity == 75.0 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
                             <div>Touch 75</div>
                             <div class="text-[10px] opacity-75">18K Diamond</div>
-                        </button>
-                        <button type="button" @click="setTouch(99.9)" :class="touchPurity == 99.9 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
-                            <div>Touch 99.9</div>
-                            <div class="text-[10px] opacity-75">24K Pure</div>
                         </button>
                     </div>
 
