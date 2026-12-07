@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -114,7 +114,7 @@
     </style>
     @stack('styles')
 </head>
-<body class="bg-[#FAF7F2] text-[#1A1816] antialiased font-sans flex flex-col min-h-screen selection:bg-[#1A1816] selection:text-white"
+<body class="bg-[#FAF7F2] text-[#003829] antialiased font-sans flex flex-col min-h-screen selection:bg-[#003829] selection:text-white"
       x-data="{ sideMenu: false, catSearch: '', openExplore: true, openCategories: true }"
       x-effect="document.body.classList.toggle('overflow-hidden', sideMenu)">
 
@@ -141,17 +141,17 @@
             <div class="flex items-center justify-between h-20">
                 <!-- Side Menu Bar Toggle Button (All Screens) -->
                 <div class="flex items-center gap-3">
-                    <button type="button" @click="sideMenu = true" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#F5F0E8] hover:bg-[#EBE4D8] text-[#1A1816] border border-[#E5DDD0] transition-colors" title="Open Side Menu" aria-label="Open Side Menu">
+                    <button type="button" @click="sideMenu = true" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#F5F0E8] hover:bg-[#EBE4D8] text-[#003829] border border-[#E5DDD0] transition-colors" title="Open Side Menu" aria-label="Open Side Menu">
                         <i class="fa-solid fa-bars text-base"></i>
                     </button>
 
                     <!-- Brand Logo: Editorial Serif Wordmark -->
                     <a href="{{ route('jewellery.home') }}" class="flex items-center gap-3 group">
-                        <span class="hidden sm:flex w-9 h-9 rounded-full bg-[#1A1816] text-[#D4AF37] items-center justify-center border border-[#A68246]/50 shadow-sm group-hover:scale-105 transition-transform">
+                        <span class="hidden sm:flex w-9 h-9 rounded-full bg-[#003829] text-[#D4AF37] items-center justify-center border border-[#A68246]/50 shadow-sm group-hover:scale-105 transition-transform">
                             <i class="fa-regular fa-gem text-xs"></i>
                         </span>
                         <div class="flex flex-col items-start">
-                            <span class="font-serif text-xl sm:text-2xl font-bold tracking-[0.18em] text-[#1A1816] group-hover:text-[#A68246] transition-colors uppercase leading-none">
+                            <span class="font-serif text-xl sm:text-2xl font-bold tracking-[0.18em] text-[#003829] group-hover:text-[#A68246] transition-colors uppercase leading-none">
                                 {{ $siteName }}
                             </span>
                             <span class="text-[8px] sm:text-[9px] tracking-[0.28em] text-[#8C7355] font-semibold uppercase mt-1">
@@ -163,13 +163,13 @@
 
                 <!-- Desktop Navigation Links -->
                 <nav class="hidden md:flex items-center space-x-7 text-xs font-semibold tracking-wide uppercase whitespace-nowrap">
-                    <a href="{{ route('jewellery.home') }}" class="text-[#1A1816] hover:text-[#A68246] transition-colors {{ request()->routeIs('jewellery.home') || request()->is('/') ? 'text-[#1A1816] font-bold border-b-2 border-[#1A1816] pb-1' : 'text-[#5C544B]' }}">
+                    <a href="{{ route('jewellery.home') }}" class="text-[#003829] hover:text-[#A68246] transition-colors {{ request()->routeIs('jewellery.home') || request()->is('/') ? 'text-[#003829] font-bold border-b-2 border-[#003829] pb-1' : 'text-[#5C544B]' }}">
                         Home
                     </a>
 
                     <!-- Jewellery Item Categories Dropdown -->
                     <div class="relative" x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false">
-                        <button class="flex items-center gap-1.5 text-[#5C544B] hover:text-[#1A1816] py-2 transition-colors uppercase">
+                        <button class="flex items-center gap-1.5 text-[#5C544B] hover:text-[#003829] py-2 transition-colors uppercase">
                             <span>Categories</span>
                             <i class="fa-solid fa-chevron-down text-[9px] transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
                         </button>
@@ -181,7 +181,7 @@
                              x-transition:leave-start="opacity-100 translate-y-0"
                              x-transition:leave-end="opacity-0 translate-y-2"
                              class="absolute top-full left-0 w-80 bg-white rounded-2xl shadow-2xl border border-[#EBE4D8] py-3 px-3 z-50 max-h-[480px] overflow-y-auto normal-case">
-                            <div class="text-[11px] font-bold tracking-wider text-[#1A1816] uppercase px-2 py-1 mb-1 border-b border-[#EBE4D8] flex items-center justify-between">
+                            <div class="text-[11px] font-bold tracking-wider text-[#003829] uppercase px-2 py-1 mb-1 border-b border-[#EBE4D8] flex items-center justify-between">
                                 <span>Shop By Category</span>
                                 <span class="text-[10px] text-[#8C7355]">View All</span>
                             </div>
@@ -189,15 +189,15 @@
                                 @foreach($allNavCategories as $cat)
                                     <a href="{{ route('jewellery.products.index', ['category' => $cat->slug]) }}" class="flex items-center justify-between p-2 rounded-xl hover:bg-[#FAF7F2] group transition-colors">
                                         <div class="flex items-center gap-2.5">
-                                            <span class="w-8 h-8 rounded-lg bg-[#F5F0E8] text-[#1A1816] flex items-center justify-center border border-[#E5DDD0] group-hover:bg-[#1A1816] group-hover:text-white transition-colors">
+                                            <span class="w-8 h-8 rounded-lg bg-[#F5F0E8] text-[#003829] flex items-center justify-center border border-[#E5DDD0] group-hover:bg-[#003829] group-hover:text-white transition-colors">
                                                 <i class="fa-solid {{ $cat->icon ?? 'fa-gem' }} text-xs"></i>
                                             </span>
                                             <div>
-                                                <div class="text-[#1A1816] font-bold text-xs group-hover:text-[#A68246]">{{ $cat->name }}</div>
+                                                <div class="text-[#003829] font-bold text-xs group-hover:text-[#A68246]">{{ $cat->name }}</div>
                                                 <div class="text-[10px] text-[#7A7167] line-clamp-1">{{ $cat->description }}</div>
                                             </div>
                                         </div>
-                                        <i class="fa-solid fa-chevron-right text-[10px] text-stone-400 group-hover:text-[#1A1816] group-hover:translate-x-0.5 transition-all"></i>
+                                        <i class="fa-solid fa-chevron-right text-[10px] text-stone-400 group-hover:text-[#003829] group-hover:translate-x-0.5 transition-all"></i>
                                     </a>
                                 @endforeach
                             </div>
@@ -205,17 +205,17 @@
                     </div>
 
                     <!-- 24K Cash Cutting Scheme -->
-                    <a href="{{ route('jewellery.cash_cutting.index') }}" class="text-[#5C544B] hover:text-[#1A1816] transition-colors {{ request()->routeIs('jewellery.cash_cutting.*') ? 'text-[#1A1816] font-bold border-b-2 border-[#1A1816] pb-1' : '' }}">
+                    <a href="{{ route('jewellery.cash_cutting.index') }}" class="text-[#5C544B] hover:text-[#003829] transition-colors {{ request()->routeIs('jewellery.cash_cutting.*') ? 'text-[#003829] font-bold border-b-2 border-[#003829] pb-1' : '' }}">
                         Cash Cutting (24K)
                     </a>
 
                     <!-- Old Gold Calculator -->
-                    <a href="{{ route('jewellery.old_gold.index') }}" class="text-[#5C544B] hover:text-[#1A1816] transition-colors {{ request()->routeIs('jewellery.old_gold.*') ? 'text-[#1A1816] font-bold border-b-2 border-[#1A1816] pb-1' : '' }}">
+                    <a href="{{ route('jewellery.old_gold.index') }}" class="text-[#5C544B] hover:text-[#003829] transition-colors {{ request()->routeIs('jewellery.old_gold.*') ? 'text-[#003829] font-bold border-b-2 border-[#003829] pb-1' : '' }}">
                         Old Gold Rate
                     </a>
 
                     <!-- Calculator -->
-                    <a href="{{ route('jewellery.calculator') }}" class="text-[#5C544B] hover:text-[#1A1816] transition-colors {{ request()->routeIs('jewellery.calculator') ? 'text-[#1A1816] font-bold border-b-2 border-[#1A1816] pb-1' : '' }}">
+                    <a href="{{ route('jewellery.calculator') }}" class="text-[#5C544B] hover:text-[#003829] transition-colors {{ request()->routeIs('jewellery.calculator') ? 'text-[#003829] font-bold border-b-2 border-[#003829] pb-1' : '' }}">
                         Calculator
                     </a>
                 </nav>
@@ -223,15 +223,15 @@
                 <!-- Header Actions -->
                 <div class="flex items-center space-x-3 sm:space-x-4">
                     <!-- Shop Search Shortcut -->
-                    <a href="{{ route('jewellery.products.index') }}" class="hidden sm:inline-flex p-2 text-[#1A1816] hover:text-[#A68246] transition-colors" title="Browse Jewellery">
+                    <a href="{{ route('jewellery.products.index') }}" class="hidden sm:inline-flex p-2 text-[#003829] hover:text-[#A68246] transition-colors" title="Browse Jewellery">
                         <i class="fa-solid fa-magnifying-glass text-base"></i>
                     </a>
 
                     <!-- Cart -->
-                    <a href="{{ route('jewellery.cart') }}" class="relative p-2 text-[#1A1816] hover:text-[#A68246] transition-colors" title="Shopping Bag">
+                    <a href="{{ route('jewellery.cart') }}" class="relative p-2 text-[#003829] hover:text-[#A68246] transition-colors" title="Shopping Bag">
                         <i class="fa-solid fa-bag-shopping text-lg"></i>
                         @if($cartCount > 0)
-                            <span class="absolute top-0 right-0 bg-[#1A1816] text-white font-bold text-[10px] w-4 h-4 rounded-full flex items-center justify-center">
+                            <span class="absolute top-0 right-0 bg-[#003829] text-white font-bold text-[10px] w-4 h-4 rounded-full flex items-center justify-center">
                                 {{ $cartCount }}
                             </span>
                         @endif
@@ -239,20 +239,20 @@
 
                     @auth
                         <div class="relative" x-data="{ userMenu: false }">
-                            <button @click="userMenu = !userMenu" class="flex items-center gap-2 text-xs font-semibold text-[#1A1816] hover:text-[#A68246] bg-[#F5F0E8] hover:bg-[#EBE4D8] px-3 py-1.5 rounded-full border border-[#E5DDD0] transition">
+                            <button @click="userMenu = !userMenu" class="flex items-center gap-2 text-xs font-semibold text-[#003829] hover:text-[#A68246] bg-[#F5F0E8] hover:bg-[#EBE4D8] px-3 py-1.5 rounded-full border border-[#E5DDD0] transition">
                                 <i class="fa-regular fa-user text-xs"></i>
                                 <span class="max-w-[90px] truncate">{{ auth()->user()->name }}</span>
                             </button>
-                            <div x-show="userMenu" @click.away="userMenu = false" x-cloak class="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-[#EBE4D8] py-1.5 z-50 text-xs text-[#1A1816]">
+                            <div x-show="userMenu" @click.away="userMenu = false" x-cloak class="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-[#EBE4D8] py-1.5 z-50 text-xs text-[#003829]">
                                 <div class="px-3 py-2 border-b border-[#EBE4D8] font-semibold">
                                     {{ auth()->user()->name }}
                                     <div class="text-[10px] text-[#7A7167] font-normal">{{ auth()->user()->email }}</div>
                                 </div>
-                                <a href="{{ auth()->user()->isAdmin() ? route('admin.profile.edit') : route('profile.edit') }}" class="block px-3 py-2 text-[#1A1816] hover:bg-[#FAF7F2] font-semibold">
+                                <a href="{{ auth()->user()->isAdmin() ? route('admin.profile.edit') : route('profile.edit') }}" class="block px-3 py-2 text-[#003829] hover:bg-[#FAF7F2] font-semibold">
                                     <i class="fa-solid fa-user-pen mr-1.5 text-[#A68246]"></i>My Profile (Edit)
                                 </a>
                                 @if(auth()->user()->isAdmin())
-                                    <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 text-[#1A1816] hover:bg-[#FAF7F2] font-bold">
+                                    <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 text-[#003829] hover:bg-[#FAF7F2] font-bold">
                                         <i class="fa-solid fa-gauge mr-1.5 text-[#A68246]"></i>Admin Control Desk
                                     </a>
                                     <a href="{{ route('admin.cash_cutting.index') }}" class="block px-3 py-2 text-[#5C544B] hover:bg-[#FAF7F2]">
@@ -269,10 +269,10 @@
                         </div>
                     @else
                         <div class="flex items-center gap-2">
-                            <a href="{{ route('login') }}" class="text-xs font-semibold text-[#1A1816] hover:text-[#A68246] bg-[#F5F0E8] border border-[#E5DDD0] py-1.5 px-3.5 rounded-full transition">
+                            <a href="{{ route('login') }}" class="text-xs font-semibold text-[#003829] hover:text-[#A68246] bg-[#F5F0E8] border border-[#E5DDD0] py-1.5 px-3.5 rounded-full transition">
                                 Sign In
                             </a>
-                            <a href="{{ route('register') }}" class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-white bg-[#1A1816] hover:bg-[#332E29] py-1.5 px-4 rounded-full transition shadow-sm">
+                            <a href="{{ route('register') }}" class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-white bg-[#003829] hover:bg-[#00563f] py-1.5 px-4 rounded-full transition shadow-sm">
                                 Sign Up
                             </a>
                         </div>
@@ -521,8 +521,8 @@
                         <i class="fa-solid fa-rotate-left text-xs"></i>
                     </div>
                     <div>
-                        <div class="text-xs font-semibold text-[#1A1816]">Old Gold Exchange</div>
-                        <div class="text-[11px] text-[#6B655E]">Instant live spot valuation</div>
+                        <div class="text-xs font-semibold text-[#003829]">Old Gold Exchange</div>
+                        <div class="text-[11px] text-[#4a5f54]">Instant live spot valuation</div>
                     </div>
                 </div>
                 <div class="flex items-start gap-3">
@@ -530,8 +530,8 @@
                         <i class="fa-solid fa-shield-halved text-xs"></i>
                     </div>
                     <div>
-                        <div class="text-xs font-semibold text-[#1A1816]">Secure Payment</div>
-                        <div class="text-[11px] text-[#6B655E]">100% secure checkout</div>
+                        <div class="text-xs font-semibold text-[#003829]">Secure Payment</div>
+                        <div class="text-[11px] text-[#4a5f54]">100% secure checkout</div>
                     </div>
                 </div>
                 <div class="flex items-start gap-3">
@@ -539,8 +539,8 @@
                         <i class="fa-regular fa-gem text-xs"></i>
                     </div>
                     <div>
-                        <div class="text-xs font-semibold text-[#1A1816]">Exceptional Quality</div>
-                        <div class="text-[11px] text-[#6B655E]">BIS 916 HUID certified</div>
+                        <div class="text-xs font-semibold text-[#003829]">Exceptional Quality</div>
+                        <div class="text-[11px] text-[#4a5f54]">BIS 916 HUID certified</div>
                     </div>
                 </div>
                 <div class="flex items-start gap-3">
@@ -548,41 +548,41 @@
                         <i class="fa-solid fa-headset text-xs"></i>
                     </div>
                     <div>
-                        <div class="text-xs font-semibold text-[#1A1816]">Dedicated Support</div>
-                        <div class="text-[11px] text-[#6B655E]">{{ $phone }} • Concierge</div>
+                        <div class="text-xs font-semibold text-[#003829]">Dedicated Support</div>
+                        <div class="text-[11px] text-[#4a5f54]">{{ $phone }} • Concierge</div>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <footer class="bg-[#F5F0E8] text-[#1A1816]">
+    <footer class="bg-[#F5F0E8] text-[#003829]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
                 <!-- Brand Info -->
                 <div class="lg:col-span-2 space-y-4">
                     <div class="flex items-center gap-2">
                         <i class="fa-regular fa-gem text-[#A68246] text-base"></i>
-                        <span class="font-serif text-2xl font-bold tracking-[0.14em] text-[#1A1816] uppercase">
+                        <span class="font-serif text-2xl font-bold tracking-[0.14em] text-[#003829] uppercase">
                             {{ $siteName }}
                         </span>
                     </div>
-                    <p class="text-[#6B655E] text-xs sm:text-sm leading-relaxed max-w-sm">
+                    <p class="text-[#4a5f54] text-xs sm:text-sm leading-relaxed max-w-sm">
                         {{ $siteTagline }}
                     </p>
                     <div class="p-3.5 bg-[#FCFBF9] border border-[#EBE4D8] rounded-xl text-xs space-y-1 max-w-sm">
                         <div class="text-[#A68246] font-semibold flex items-center gap-1.5">
                             <i class="fa-solid fa-certificate"></i> Touch 92 to Touch 105 Benchmarks
                         </div>
-                        <p class="text-[#6B655E] text-[11px] leading-relaxed">
+                        <p class="text-[#4a5f54] text-[11px] leading-relaxed">
                             Accredited Touch-based purity with transparent craftsmanship making charges. 100% BIS Hallmarked with HUID authentication.
                         </p>
                     </div>
-                    <div class="flex items-center gap-3 pt-1 text-[#6B655E] text-sm">
-                        <a href="tel:{{ $phone }}" aria-label="Call Store" class="w-8 h-8 rounded-full border border-[#EBE4D8] bg-[#FCFBF9] flex items-center justify-center hover:border-[#A68246] hover:text-[#1A1816] transition-colors">
+                    <div class="flex items-center gap-3 pt-1 text-[#4a5f54] text-sm">
+                        <a href="tel:{{ $phone }}" aria-label="Call Store" class="w-8 h-8 rounded-full border border-[#EBE4D8] bg-[#FCFBF9] flex items-center justify-center hover:border-[#A68246] hover:text-[#003829] transition-colors">
                             <i class="fa-solid fa-phone text-xs"></i>
                         </a>
-                        <a href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener" aria-label="WhatsApp Concierge" class="w-8 h-8 rounded-full border border-[#EBE4D8] bg-[#FCFBF9] flex items-center justify-center hover:border-[#A68246] hover:text-[#1A1816] transition-colors">
+                        <a href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener" aria-label="WhatsApp Concierge" class="w-8 h-8 rounded-full border border-[#EBE4D8] bg-[#FCFBF9] flex items-center justify-center hover:border-[#A68246] hover:text-[#003829] transition-colors">
                             <i class="fa-brands fa-whatsapp text-xs"></i>
                         </a>
                     </div>
@@ -590,12 +590,12 @@
 
                 <!-- Jewellery Categories -->
                 <div>
-                    <h3 class="text-[11px] font-bold text-[#1A1816] uppercase tracking-[0.18em] mb-4">Shop</h3>
-                    <ul class="space-y-2.5 text-xs text-[#6B655E]">
-                        <li><a href="{{ route('jewellery.products.index') }}" class="text-[#1A1816] font-medium hover:text-[#A68246] transition-colors">All Jewellery</a></li>
+                    <h3 class="text-[11px] font-bold text-[#003829] uppercase tracking-[0.18em] mb-4">Shop</h3>
+                    <ul class="space-y-2.5 text-xs text-[#4a5f54]">
+                        <li><a href="{{ route('jewellery.products.index') }}" class="text-[#003829] font-medium hover:text-[#A68246] transition-colors">All Jewellery</a></li>
                         @foreach($allNavCategories->take(6) as $c)
                             <li>
-                                <a href="{{ route('jewellery.products.index', ['category' => $c->slug]) }}" class="hover:text-[#1A1816] transition-colors flex items-center justify-between">
+                                <a href="{{ route('jewellery.products.index', ['category' => $c->slug]) }}" class="hover:text-[#003829] transition-colors flex items-center justify-between">
                                     <span>{{ $c->name }}</span>
                                 </a>
                             </li>
@@ -605,32 +605,32 @@
 
                 <!-- Special Schemes -->
                 <div>
-                    <h3 class="text-[11px] font-bold text-[#1A1816] uppercase tracking-[0.18em] mb-4">Services</h3>
-                    <ul class="space-y-2.5 text-xs text-[#6B655E]">
+                    <h3 class="text-[11px] font-bold text-[#003829] uppercase tracking-[0.18em] mb-4">Services</h3>
+                    <ul class="space-y-2.5 text-xs text-[#4a5f54]">
                         <li>
-                            <a href="{{ route('jewellery.cash_cutting.index') }}" class="hover:text-[#1A1816] font-medium transition-colors flex items-center gap-1.5">
+                            <a href="{{ route('jewellery.cash_cutting.index') }}" class="hover:text-[#003829] font-medium transition-colors flex items-center gap-1.5">
                                 <i class="fa-solid fa-coins text-[#A68246] text-[10px]"></i>
                                 <span>24K Cash Cutting (Spot Bhav)</span>
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('jewellery.old_gold.index') }}" class="hover:text-[#1A1816] font-medium transition-colors flex items-center gap-1.5">
+                            <a href="{{ route('jewellery.old_gold.index') }}" class="hover:text-[#003829] font-medium transition-colors flex items-center gap-1.5">
                                 <i class="fa-solid fa-scale-balanced text-[#A68246] text-[10px]"></i>
                                 <span>Old Gold Rate &amp; Exchange</span>
                             </a>
                         </li>
-                        <li><a href="{{ route('jewellery.calculator') }}" class="hover:text-[#1A1816] transition-colors">Live Touch Calculator</a></li>
-                        <li><a href="{{ route('login') }}" class="hover:text-[#1A1816] transition-colors">Account Sign In</a></li>
+                        <li><a href="{{ route('jewellery.calculator') }}" class="hover:text-[#003829] transition-colors">Live Touch Calculator</a></li>
+                        <li><a href="{{ route('login') }}" class="hover:text-[#003829] transition-colors">Account Sign In</a></li>
                     </ul>
                 </div>
 
                 <!-- Store & Concierge -->
                 <div>
-                    <h3 class="text-[11px] font-bold text-[#1A1816] uppercase tracking-[0.18em] mb-4">Visit Us</h3>
-                    <p class="text-xs text-[#6B655E] leading-relaxed">
+                    <h3 class="text-[11px] font-bold text-[#003829] uppercase tracking-[0.18em] mb-4">Visit Us</h3>
+                    <p class="text-xs text-[#4a5f54] leading-relaxed">
                         {{ \App\Models\Setting::get('store_address', '402, Gold Souk Plaza, Zaveri Bazaar, Mumbai, Maharashtra 400002') }}
                     </p>
-                    <div class="mt-4 space-y-2 text-xs text-[#1A1816]">
+                    <div class="mt-4 space-y-2 text-xs text-[#003829]">
                         <div class="flex items-center gap-2">
                             <i class="fa-solid fa-phone text-[#A68246] text-[11px]"></i>
                             <span>{{ $phone }}</span>
@@ -643,12 +643,12 @@
                 </div>
             </div>
 
-            <div class="mt-12 pt-6 border-t border-[#E4DDD0] text-xs text-[#8A8278] flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="mt-12 pt-6 border-t border-[#E4DDD0] text-xs text-[#5e7368] flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p>&copy; {{ date('Y') }} {{ $siteName }}. Fine Jewellery &amp; Live Bullion.</p>
                 <div class="flex items-center space-x-4">
                     <span>100% BIS Hallmarked Purity</span>
                     <span>•</span>
-                    <a href="{{ route('jewellery.products.index') }}" class="hover:text-[#1A1816] transition-colors">Collections</a>
+                    <a href="{{ route('jewellery.products.index') }}" class="hover:text-[#003829] transition-colors">Collections</a>
                 </div>
             </div>
         </div>
