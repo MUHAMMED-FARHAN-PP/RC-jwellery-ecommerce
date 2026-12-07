@@ -3,8 +3,8 @@
 @section('title', 'Old Gold Rate Calculator & Exchange - RC Jewellery')
 
 @section('content')
-<div class="py-10 sm:py-14 bg-[#FAF7F2] min-h-screen text-[#1A1816]" x-data="oldGoldCalculator({{ $rate24kBuying }})">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="py-10 sm:py-14 bg-[#FAF7F2] min-h-screen text-[#1A1816]" x-data="oldGoldCalculator({{ $rate24kBuying }}, @js(old('customer_name', auth()->user()->name ?? '')), @js(old('customer_mobile', '')), @js(old('item_description', '')))">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
         <!-- Compact Header -->
         <div class="text-center max-w-2xl mx-auto mb-8">
@@ -59,8 +59,9 @@
             </div>
         </div>
 
-        <!-- 2. SIMPLE CALCULATOR & DIRECT WHATSAPP REGISTRATION FORM -->
-        <div class="bg-white rounded-2xl p-6 sm:p-8 border border-[#EBE4D8] shadow-sm space-y-6 text-xs">
+        <!-- 2. SIMPLE CALCULATOR, REGISTRATION & LIVE BILL PREVIEW -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-8 border border-[#EBE4D8] shadow-sm space-y-6 text-xs">
 
             <!-- Step 1: Gold Purity / Touch (Placed Before Weight) -->
             <div>
@@ -140,22 +141,22 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block font-semibold text-[#1A1816] mb-1.5">Your Name <span class="text-[#A68246]">*</span></label>
-                            <input type="text" name="customer_name" required value="{{ old('customer_name', auth()->user()->name ?? '') }}" placeholder="Full Name" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
+                            <input type="text" name="customer_name" required x-model="customerName" placeholder="Full Name" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
                         </div>
                         <div>
                             <label class="block font-semibold text-[#1A1816] mb-1.5">Mobile Number <span class="text-[#A68246]">*</span></label>
-                            <input type="tel" name="customer_mobile" required value="{{ old('customer_mobile') }}" placeholder="10-digit mobile number" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
+                            <input type="tel" name="customer_mobile" required x-model="customerMobile" placeholder="10-digit mobile number" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block font-semibold text-[#1A1816] mb-1.5">Item Description</label>
-                            <input type="text" name="item_description" value="{{ old('item_description') }}" placeholder="e.g. 2 Old Bangles, 1 Chain" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
+                            <input type="text" name="item_description" x-model="itemDescription" placeholder="e.g. 2 Old Bangles, 1 Chain" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
                         </div>
                         <div>
                             <label class="block font-semibold text-[#1A1816] mb-1.5">Exchange Preference <span class="text-[#A68246]">*</span></label>
-                            <select name="exchange_type" required class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
+                            <select name="exchange_type" required x-model="exchangeType" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
                                 <option value="exchange_jewellery">Exchange for New Jewellery (100% Value)</option>
                                 <option value="cash_payout">Cash / Bank Transfer</option>
                             </select>
@@ -170,11 +171,84 @@
             </div>
         </div>
 
+        <!-- Right: Live Old Gold Bill Preview (5 Cols) -->
+        <div class="lg:col-span-5">
+            <div class="bg-white rounded-2xl border border-[#EBE4D8] shadow-sm overflow-hidden sticky top-24">
+                <div class="bg-[#F7F1E8] px-6 py-4 border-b border-[#EBE4D8] flex items-center justify-between">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A68246]">Live Estimate</div>
+                        <h3 class="font-serif text-lg font-bold text-[#1A1816]">Old Gold Bill Preview</h3>
+                    </div>
+                    <span class="text-[11px] font-mono text-[#6B655E]">{{ now()->format('d M Y') }}</span>
+                </div>
+
+                <div class="p-6 space-y-4 text-xs">
+                    <!-- Store & Customer Summary -->
+                    <div class="flex items-center justify-between pb-3 border-b border-dashed border-[#DFD6C7]">
+                        <div>
+                            <div class="font-serif font-bold text-sm tracking-wider uppercase text-[#1A1816]">{{ \App\Models\Setting::get('site_name', 'RC JEWELLERY') }}</div>
+                            <div class="text-[10px] text-[#8A8278]">XRF Touch Assay Valuation</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-[#FAF7F2] border border-[#EBE4D8] text-[10px] font-semibold text-[#1A1816]" x-text="exchangeType === 'exchange_jewellery' ? 'Jewellery Exchange' : 'Cash / Bank'"></span>
+                    </div>
+
+                    <div class="space-y-1.5 text-[11px] pb-3 border-b border-dashed border-[#DFD6C7]">
+                        <div class="flex justify-between">
+                            <span class="text-[#8A8278]">Customer:</span>
+                            <span class="font-semibold text-[#1A1816]" x-text="customerName ? customerName : 'Walk-in Customer'"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-[#8A8278]">Mobile:</span>
+                            <span class="font-mono text-[#1A1816]" x-text="customerMobile ? customerMobile : '—'"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-[#8A8278]">Item:</span>
+                            <span class="text-[#1A1816] text-right max-w-[180px] truncate" x-text="itemDescription ? itemDescription : 'Old Gold Ornaments'"></span>
+                        </div>
+                    </div>
+
+                    <!-- Weight & Purity Calculation Rows -->
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between text-[#6B655E]">
+                            <span>Touch Purity:</span>
+                            <span class="font-semibold text-[#1A1816]" x-text="'Touch ' + touchPurity + '%'"></span>
+                        </div>
+                        <div class="flex justify-between text-[#6B655E]">
+                            <span>Gross Weight:</span>
+                            <span class="font-semibold text-[#1A1816]" x-text="grossWeight.toFixed(2) + ' g'"></span>
+                        </div>
+                        <div class="flex justify-between text-[#6B655E]">
+                            <span>Stone / Wax Deduction:</span>
+                            <span class="font-semibold text-[#8E6D36]" x-text="'- ' + deductionWeight.toFixed(2) + ' g'"></span>
+                        </div>
+                        <div class="flex justify-between text-[#6B655E]">
+                            <span>Net Melting Weight:</span>
+                            <span class="font-semibold text-[#1A1816]" x-text="netMeltingWeight.toFixed(2) + ' g'"></span>
+                        </div>
+                        <div class="flex justify-between text-[#6B655E]">
+                            <span>Old Gold Rate:</span>
+                            <span class="font-mono font-semibold text-[#1A1816]">₹{{ number_format($rate24kBuying) }}/g</span>
+                        </div>
+                    </div>
+
+                    <!-- Total Exchange Value -->
+                    <div class="pt-4 border-t border-[#EBE4D8] flex items-baseline justify-between">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-[#1A1816]">Exchange Value</div>
+                            <div class="text-[10px] text-[#A68246]">100% value on new jewellery</div>
+                        </div>
+                        <div class="font-serif text-2xl font-bold text-[#1A1816]" x-text="'₹' + formatMoney(exchangeValue)"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+
     </div>
 </div>
 
 <script>
-function oldGoldCalculator(buyingRate24k) {
+function oldGoldCalculator(buyingRate24k, initialName = '', initialMobile = '', initialItem = '') {
     const urlParams = new URLSearchParams(window.location.search);
     const initialGross = parseFloat(urlParams.get('gross_weight')) || 10.0;
     const initialDed = parseFloat(urlParams.get('deduction_weight')) || 0.0;
@@ -186,6 +260,10 @@ function oldGoldCalculator(buyingRate24k) {
         deductionWeight: initialDed,
         touchPurity: initialTouch,
         meltingLoss: 1.0,
+        customerName: initialName,
+        customerMobile: initialMobile,
+        itemDescription: initialItem,
+        exchangeType: 'exchange_jewellery',
 
         netMeltingWeight: 10.0,
         fineGoldGrams: 9.068,
