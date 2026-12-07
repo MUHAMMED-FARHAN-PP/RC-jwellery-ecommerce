@@ -1,312 +1,173 @@
 @extends('layouts.jewellery')
 
-@section('title', 'Old Gold Rate Calculator & Scrap Exchange - RC Jewellery')
+@section('title', 'Old Gold Rate Calculator & Exchange - RC Jewellery')
 
 @section('content')
-<div class="py-12 bg-[#FAF7F2] min-h-screen text-[#00281e]" x-data="oldGoldCalculator({{ $rate24kBuying }})">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="py-10 sm:py-14 bg-[#FAF7F2] min-h-screen text-[#1A1816]" x-data="oldGoldCalculator({{ $rate24kBuying }})">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
 
-        <!-- Header -->
-        <div class="text-center max-w-3xl mx-auto mb-10">
-            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#004734] text-gold-300 text-xs font-bold uppercase tracking-wider mb-2 border border-gold-500/40 shadow-sm">
-                <i class="fa-solid fa-scale-balanced text-gold-400"></i>
-                Transparent Scrap Gold Evaluation
+        <!-- Compact Header -->
+        <div class="text-center max-w-2xl mx-auto mb-8">
+            <span class="text-[11px] font-bold text-[#A68246] tracking-[0.22em] uppercase">
+                Old Gold Exchange Desk
             </span>
-            <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-[#00281e]">
-                Old Gold Rate Calculator & Exchange
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-[#1A1816] mt-1">
+                Old Gold Calculator &amp; Exchange
             </h1>
-            <p class="text-[#4a5f54] text-xs sm:text-sm mt-2 max-w-2xl mx-auto leading-relaxed">
-                Get the highest market valuation for your old, broken, or ancestral gold jewellery. Instant valuation with computerized XRF Karatmeter touch purity and zero hidden deductions.
+            <p class="text-[#6B655E] text-xs sm:text-sm mt-2">
+                Select your gold touch purity and weight to see your instant exchange price, then submit to send directly to Admin WhatsApp.
             </p>
         </div>
 
-        @if(session('success'))
-            <div class="mb-8 p-4 rounded-2xl bg-[#004734] border border-emerald-500/50 text-emerald-100 text-xs font-medium flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
-                <div class="flex items-start gap-3">
-                    <i class="fa-solid fa-circle-check text-base text-gold-400 mt-0.5"></i>
-                    <div class="flex-1">
-                        <div class="font-bold text-sm text-white">Request Submitted Successfully!</div>
-                        <div>{{ session('success') }}</div>
-                    </div>
-                </div>
-                @if(session('old_gold_whatsapp_url'))
-                    <a href="{{ session('old_gold_whatsapp_url') }}" target="_blank" rel="noopener" class="px-4 py-2.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold rounded-xl text-xs shadow inline-flex items-center justify-center gap-2 whitespace-nowrap transition">
-                        <i class="fa-brands fa-whatsapp text-sm"></i>
-                        <span>Send Details to Admin WhatsApp</span>
-                    </a>
-                @endif
+        @if($errors->any())
+            <div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs">
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </div>
         @endif
 
-        @include('partials.auto-whatsapp')
-
-        <!-- Live Buying Rate Board (Royal Emerald Banner) -->
-        <div class="bg-gradient-to-br from-[#004734] via-[#003829] to-[#00241b] rounded-3xl p-6 sm:p-8 text-white shadow-2xl relative overflow-hidden mb-10 border border-gold-500/30">
-            <div class="absolute -right-12 -top-12 text-white/5 text-9xl pointer-events-none">
-                <i class="fa-solid fa-fire-flame-curved"></i>
-            </div>
-
-            <div class="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+        <!-- 1. EXCHANGE PRICE FIRST: PROMINENT LIVE VALUATION CARD -->
+        <div class="bg-[#0E0D0C] text-white rounded-2xl p-6 sm:p-8 border border-[#2C2823] shadow-xl mb-8">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
-                    <span class="px-3 py-0.5 rounded-full bg-[#001c15] text-gold-300 text-[11px] font-bold uppercase tracking-wider border border-gold-500/30">
-                        Today's Scrap Buying Bhav
+                    <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C8A464]">
+                        Estimated Exchange Price
                     </span>
-                    <h2 class="font-serif text-2xl font-bold mt-2 text-white">Old Gold Exchange Desk</h2>
-                    <p class="text-xs text-stone-300 mt-0.5">Guaranteed highest valuation based on pure fine gold</p>
+                    <div class="font-serif font-bold text-4xl sm:text-5xl text-white mt-1" x-text="'₹' + formatMoney(exchangeValue)"></div>
+                    <p class="text-xs text-[#B8B0A6] mt-1.5">
+                        100% full value credit on new jewellery exchange with computerized XRF touch assay.
+                    </p>
                 </div>
 
-                <div class="bg-[#001c15]/80 backdrop-blur-sm rounded-2xl p-4 border border-gold-500/30 flex items-center justify-between">
+                <div class="grid grid-cols-3 gap-4 sm:gap-6 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-[#2C2823] md:pl-8 text-xs">
                     <div>
-                        <div class="text-[11px] text-stone-400 uppercase">24K Buying Rate</div>
-                        <div class="text-2xl sm:text-3xl font-extrabold text-gold-300 mt-0.5">₹{{ number_format($rate24kBuying) }}</div>
-                        <div class="text-[10px] text-emerald-300">Per gram fine gold</div>
-                    </div>
-                    <div class="text-right">
-                        <div class="text-[11px] text-stone-400 uppercase">Retail Selling 24K</div>
-                        <div class="text-lg font-bold text-stone-200">₹{{ number_format($rate24kSelling) }}/g</div>
-                        <div class="text-[10px] text-stone-400">Board rate</div>
-                    </div>
-                </div>
-
-                <div class="bg-[#001c15]/80 backdrop-blur-sm rounded-2xl p-4 border border-gold-500/30 flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-xl bg-gold-400/20 text-gold-300 flex items-center justify-center text-xl flex-shrink-0">
-                        <i class="fa-solid fa-arrows-rotate"></i>
+                        <div class="text-[10px] uppercase tracking-wider text-[#A8A096]">Old Gold Rate</div>
+                        <div class="font-bold text-base sm:text-lg text-[#C8A464] mt-0.5">₹{{ number_format($rate24kBuying) }}<span class="text-[10px] font-normal text-[#A8A096]">/g</span></div>
                     </div>
                     <div>
-                        <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">100% Full Value on Exchange</div>
-                        <div class="text-sm font-bold text-white mt-0.5">Exchange for New Jewellery</div>
-                        <div class="text-[10px] text-stone-300">Enjoy 0% cash deduction when you upgrade to new items!</div>
+                        <div class="text-[10px] uppercase tracking-wider text-[#A8A096]">Touch Purity</div>
+                        <div class="font-bold text-base sm:text-lg text-white mt-0.5" x-text="'Touch ' + touchPurity + '%'"></div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-[#A8A096]">Net Weight</div>
+                        <div class="font-bold text-base sm:text-lg text-white mt-0.5" x-text="netMeltingWeight.toFixed(2) + ' g'"></div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Calculator & Submission Form Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-16">
+        <!-- 2. SIMPLE CALCULATOR & DIRECT WHATSAPP REGISTRATION FORM -->
+        <div class="bg-white rounded-2xl p-6 sm:p-8 border border-[#EBE4D8] shadow-sm space-y-6 text-xs">
 
-            <!-- Left: Interactive Sliders & Inputs (7 Cols - Pearl Cream Card) -->
-            <div class="lg:col-span-7 bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-[#E8DFD1] shadow-xl space-y-6 text-xs text-[#00281e]">
-                <div class="border-b border-[#E8DFD1] pb-4">
-                    <span class="text-[#00563f] font-bold uppercase text-[10px] tracking-wider block mb-1">
-                        <i class="fa-solid fa-sliders mr-1"></i> Interactive Valuation Tool
-                    </span>
-                    <h2 class="font-serif font-bold text-2xl text-[#00281e]">Calculate Your Gold's Pure Meltdown Value</h2>
-                    <p class="text-[#556960] text-xs mt-1">Adjust the weight and touch purity to view your instant estimated value.</p>
+            <!-- Step 1: Gold Purity / Touch (Placed Before Weight) -->
+            <div>
+                <div class="flex justify-between items-center mb-2">
+                    <label class="font-bold text-[#1A1816] text-xs uppercase tracking-wider">
+                        1. Gold Purity / Touch
+                    </label>
+                    <span class="text-[#A68246] font-bold" x-text="'Touch ' + touchPurity + '%'"></span>
                 </div>
-
-                <!-- 1. Gross Weight Slider & Input -->
-                <div class="space-y-2">
-                    <div class="flex justify-between items-center">
-                        <label class="font-bold text-[#00281e] text-xs">
-                            1. Gross Weight of Old Gold (Grams)
-                        </label>
-                        <span class="font-bold text-[#00563f] text-sm" x-text="grossWeight.toFixed(2) + ' g'"></span>
-                    </div>
-                    <input type="range" min="1" max="500" step="0.5" x-model.number="grossWeight" @input="calculate()" class="w-full accent-[#00563f] cursor-pointer">
-                    <div class="flex items-center gap-2">
-                        <input type="number" step="0.01" min="0.1" x-model.number="grossWeight" @input="calculate()" class="w-32 px-3 py-1.5 rounded-xl border border-[#D8CEBC] bg-[#FAF7F2] text-xs font-bold text-[#00281e] focus:bg-white focus:ring-2 focus:ring-[#00563f]">
-                        <span class="text-[11px] text-[#556960]">Total weight on weighing scale</span>
-                    </div>
-                </div>
-
-                <!-- 2. Stone / Wax / Enamel Deductions -->
-                <div class="space-y-2 pt-2 border-t border-[#E8DFD1]">
-                    <div class="flex justify-between items-center">
-                        <label class="font-bold text-[#00281e] text-xs">
-                            2. Stone / Wax / Dust Deduction (Grams)
-                        </label>
-                        <span class="font-bold text-amber-700 text-sm" x-text="'- ' + deductionWeight.toFixed(2) + ' g'"></span>
-                    </div>
-                    <input type="range" min="0" max="100" step="0.2" x-model.number="deductionWeight" @input="calculate()" class="w-full accent-amber-600 cursor-pointer">
-                    <div class="flex items-center gap-2">
-                        <input type="number" step="0.01" min="0" x-model.number="deductionWeight" @input="calculate()" class="w-32 px-3 py-1.5 rounded-xl border border-[#D8CEBC] bg-[#FAF7F2] text-xs font-bold text-[#00281e] focus:bg-white focus:ring-2 focus:ring-[#00563f]">
-                        <span class="text-[11px] text-[#556960]">Weight of stones, wax, lac, beads, or dirt</span>
-                    </div>
-                </div>
-
-                <!-- 3. Touch Purity Level -->
-                <div class="space-y-2 pt-2 border-t border-[#E8DFD1]">
-                    <div class="flex justify-between items-center">
-                        <label class="font-bold text-[#00281e] text-xs">
-                            3. Gold Touch Purity (Karat / Touch)
-                        </label>
-                        <span class="font-bold text-[#00563f] text-sm" x-text="'Touch ' + touchPurity.toFixed(1) + '%'"></span>
-                    </div>
-                    
-                    <!-- Touch Preset Quick Pills -->
-                    <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 pt-1">
-                        <button type="button" @click="setTouch(99.9)" :class="touchPurity == 99.9 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
-                            <div>Touch 99.9</div>
-                            <div class="text-[10px] opacity-75">24K Pure</div>
-                        </button>
-                        <button type="button" @click="setTouch(99.5)" :class="touchPurity == 99.5 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
-                            <div>Touch 99.5</div>
-                            <div class="text-[10px] opacity-75">24K Bullion</div>
-                        </button>
-                        <button type="button" @click="setTouch(91.6)" :class="touchPurity == 91.6 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
-                            <div>Touch 92</div>
-                            <div class="text-[10px] opacity-75">22K Hallmark</div>
-                        </button>
-                        <button type="button" @click="setTouch(85.0)" :class="touchPurity == 85.0 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
-                            <div>Touch 85</div>
-                            <div class="text-[10px] opacity-75">Old 20K KDM</div>
-                        </button>
-                        <button type="button" @click="setTouch(75.0)" :class="touchPurity == 75.0 ? 'bg-[#00563f] text-white font-bold border-[#00563f] shadow' : 'bg-[#FAF7F2] text-[#004734] hover:bg-[#F5EFEB] border-[#D8CEBC]'" class="py-2 px-2 rounded-xl text-center text-xs transition border">
-                            <div>Touch 75</div>
-                            <div class="text-[10px] opacity-75">18K Diamond</div>
-                        </button>
-                    </div>
-
-                    <div class="pt-2">
-                        <input type="range" min="50" max="100" step="0.5" x-model.number="touchPurity" @input="calculate()" class="w-full accent-[#00563f] cursor-pointer">
-                    </div>
-                </div>
-
-                <!-- 4. Melting Loss % -->
-                <div class="space-y-2 pt-2 border-t border-[#E8DFD1]">
-                    <div class="flex justify-between items-center">
-                        <label class="font-bold text-[#00281e] text-xs">
-                            4. Standard Melting Loss Allowance
-                        </label>
-                        <span class="font-bold text-[#00563f] text-xs" x-text="meltingLoss.toFixed(1) + '%'"></span>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <input type="range" min="0" max="3" step="0.1" x-model.number="meltingLoss" @input="calculate()" class="flex-1 accent-[#00563f] cursor-pointer">
-                        <span class="text-[11px] text-[#556960] whitespace-nowrap">Standard 1.0% Crucible loss</span>
-                    </div>
-                </div>
-
-                <!-- Submit In-store Valuation Request Form -->
-                <div class="pt-6 border-t-2 border-[#E8DFD1]">
-                    <div class="mb-4">
-                        <h3 class="font-serif font-bold text-base text-[#00281e]">Request In-Store Free Verification / Home Testing</h3>
-                        <p class="text-[#556960] text-xs">Leave your details to lock this valuation or schedule our gold appraiser.</p>
-                    </div>
-
-                    <form action="{{ route('jewellery.old_gold.submit') }}" method="POST" class="space-y-4">
-                        @csrf
-                        <input type="hidden" name="gross_weight" :value="grossWeight">
-                        <input type="hidden" name="stone_wax_deduction" :value="deductionWeight">
-                        <input type="hidden" name="touch_purity" :value="touchPurity">
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block font-semibold text-[#2d473e] mb-1">Your Name <span class="text-[#00563f]">*</span></label>
-                                <input type="text" name="customer_name" required value="{{ old('customer_name', auth()->user()->name ?? '') }}" placeholder="Full Name" class="w-full px-3 py-2 rounded-xl border border-[#D8CEBC] bg-[#FAF7F2] text-[#00281e] text-xs focus:bg-white focus:ring-2 focus:ring-[#00563f]">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-[#2d473e] mb-1">Mobile Number <span class="text-[#00563f]">*</span></label>
-                                <input type="tel" name="customer_mobile" required value="{{ old('customer_mobile') }}" placeholder="10-digit number" class="w-full px-3 py-2 rounded-xl border border-[#D8CEBC] bg-[#FAF7F2] text-[#00281e] text-xs focus:bg-white focus:ring-2 focus:ring-[#00563f]">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block font-semibold text-[#2d473e] mb-1">Item Description</label>
-                                <input type="text" name="item_description" placeholder="e.g. 2 Old Bangles, 1 Broken Chain" class="w-full px-3 py-2 rounded-xl border border-[#D8CEBC] bg-[#FAF7F2] text-[#00281e] text-xs focus:bg-white focus:ring-2 focus:ring-[#00563f]">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-[#2d473e] mb-1">Preferred Mode <span class="text-[#00563f]">*</span></label>
-                                <select name="exchange_type" required class="w-full px-3 py-2 rounded-xl border border-[#D8CEBC] bg-[#FAF7F2] text-[#00281e] text-xs focus:bg-white focus:ring-2 focus:ring-[#00563f]">
-                                    <option value="exchange_jewellery">Exchange for New Jewellery (100% Value)</option>
-                                    <option value="cash_payout">Cash / Direct Bank Transfer (Instant Payout)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#00563f] to-[#004734] hover:from-[#004734] hover:to-[#003326] text-white font-bold text-xs shadow-lg transition flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-paper-plane text-gold-400"></i>
-                            <span>Register Old Gold Valuation Request</span>
-                        </button>
-                    </form>
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    <button type="button" @click="setTouch(99.9)" :class="touchPurity == 99.9 ? 'bg-[#1A1816] text-white font-bold border-[#1A1816] shadow-sm' : 'bg-[#FAF7F2] text-[#6B655E] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="py-2.5 px-2 rounded-xl text-center border transition">
+                        <div class="font-bold text-xs">Touch 99.9</div>
+                        <div class="text-[10px] opacity-80">24K Pure</div>
+                    </button>
+                    <button type="button" @click="setTouch(99.5)" :class="touchPurity == 99.5 ? 'bg-[#1A1816] text-white font-bold border-[#1A1816] shadow-sm' : 'bg-[#FAF7F2] text-[#6B655E] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="py-2.5 px-2 rounded-xl text-center border transition">
+                        <div class="font-bold text-xs">Touch 99.5</div>
+                        <div class="text-[10px] opacity-80">24K Bullion</div>
+                    </button>
+                    <button type="button" @click="setTouch(91.6)" :class="touchPurity == 91.6 ? 'bg-[#1A1816] text-white font-bold border-[#1A1816] shadow-sm' : 'bg-[#FAF7F2] text-[#6B655E] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="py-2.5 px-2 rounded-xl text-center border transition">
+                        <div class="font-bold text-xs">Touch 92</div>
+                        <div class="text-[10px] opacity-80">22K 916</div>
+                    </button>
+                    <button type="button" @click="setTouch(85.0)" :class="touchPurity == 85.0 ? 'bg-[#1A1816] text-white font-bold border-[#1A1816] shadow-sm' : 'bg-[#FAF7F2] text-[#6B655E] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="py-2.5 px-2 rounded-xl text-center border transition">
+                        <div class="font-bold text-xs">Touch 85</div>
+                        <div class="text-[10px] opacity-80">20K KDM</div>
+                    </button>
+                    <button type="button" @click="setTouch(75.0)" :class="touchPurity == 75.0 ? 'bg-[#1A1816] text-white font-bold border-[#1A1816] shadow-sm' : 'bg-[#FAF7F2] text-[#6B655E] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="py-2.5 px-2 rounded-xl text-center border transition">
+                        <div class="font-bold text-xs">Touch 75</div>
+                        <div class="text-[10px] opacity-80">18K Gold</div>
+                    </button>
                 </div>
             </div>
 
-            <!-- Right: Real-time Value Cards (5 Cols - Pearl Cream Card) -->
-            <div class="lg:col-span-5 space-y-6">
-
-                <!-- Primary Value Card -->
-                <div class="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 border border-gold-500/40 shadow-xl sticky top-6 space-y-5 text-[#00281e]">
-                    <div class="flex items-center justify-between pb-3 border-b border-[#E8DFD1]">
-                        <span class="text-xs font-bold uppercase tracking-wider text-[#00563f]">Live Meltdown Estimate</span>
-                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald_theme-800 text-[11px] font-bold border border-emerald-300">
-                            Live Rate ₹{{ number_format($rate24kBuying) }}/g
-                        </span>
+            <!-- Step 2: Gross Weight & Stone Deduction -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-5 border-t border-[#EBE4D8]">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="font-bold text-[#1A1816] text-xs uppercase tracking-wider">
+                            2. Old Gold Gross Weight (g)
+                        </label>
+                        <span class="text-[#A68246] font-bold" x-text="grossWeight.toFixed(2) + ' g'"></span>
                     </div>
-
-                    <!-- Breakdown Table -->
-                    <div class="space-y-3 text-xs text-[#556960]">
-                        <div class="flex justify-between items-center">
-                            <span>Gross Weight:</span>
-                            <span class="font-bold text-[#00281e]" x-text="grossWeight.toFixed(2) + ' g'"></span>
-                        </div>
-                        <div class="flex justify-between items-center text-amber-700">
-                            <span>Deductions (Stones/Wax):</span>
-                            <span class="font-bold" x-text="'- ' + deductionWeight.toFixed(2) + ' g'"></span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span>Net Melting Weight:</span>
-                            <span class="font-bold text-[#00281e]" x-text="netMeltingWeight.toFixed(2) + ' g'"></span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span>Touch Purity:</span>
-                            <span class="font-bold text-[#00563f]" x-text="touchPurity.toFixed(1) + '%'"></span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span>Melting Loss (1.0%):</span>
-                            <span class="font-mono text-stone-400" x-text="'- ' + meltingLossGrams.toFixed(3) + ' g'"></span>
-                        </div>
-                        <div class="flex justify-between items-center bg-[#E8F3EE] p-2.5 rounded-xl font-bold text-[#00281e] border border-emerald-200">
-                            <span>Fine 24K Gold Equivalent:</span>
-                            <span class="text-[#00563f] text-sm" x-text="fineGoldGrams.toFixed(3) + ' g'"></span>
-                        </div>
-                    </div>
-
-                    <!-- Valuation Results (Exchange vs Cash) -->
-                    <div class="space-y-3 pt-3 border-t border-[#E8DFD1]">
-                        
-                        <!-- Option A: Exchange for New Jewellery (100% Value - Royal Emerald Banner) -->
-                        <div class="p-4 rounded-2xl bg-gradient-to-br from-[#004734] via-[#003829] to-[#00241b] text-white shadow-lg border border-gold-500/30">
-                            <div class="flex items-center justify-between text-xs">
-                                <span class="font-bold text-gold-300 uppercase tracking-wide">Option 1: Jewellery Exchange</span>
-                                <span class="px-2 py-0.5 rounded-full bg-gold-400 text-emerald_theme-950 font-bold text-[10px]">100% Value</span>
-                            </div>
-                            <div class="font-serif font-black text-2xl sm:text-3xl text-gold-300 mt-1" x-text="'₹' + formatMoney(exchangeValue)"></div>
-                            <div class="text-[11px] text-stone-200 mt-1">Full credit towards any Touch 92–105 jewellery with zero deduction.</div>
-                        </div>
-
-                        <!-- Option B: Cash / Bank Payout -->
-                        <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1]">
-                            <div class="flex items-center justify-between text-xs">
-                                <span class="font-bold text-[#2d473e] uppercase tracking-wide">Option 2: Direct Cash / NEFT</span>
-                                <span class="px-2 py-0.5 rounded-full bg-stone-200 text-stone-700 font-bold text-[10px]">Immediate Payout</span>
-                            </div>
-                            <div class="font-serif font-bold text-xl text-[#00563f] mt-1" x-text="'₹' + formatMoney(cashPayoutValue)"></div>
-                            <div class="text-[11px] text-[#556960] mt-0.5">Credited directly to your linked bank account within 10 minutes.</div>
-                        </div>
-
-                    </div>
-
-                    <!-- Process Steps -->
-                    <div class="pt-4 border-t border-[#E8DFD1] space-y-2 text-[11px] text-[#556960]">
-                        <div class="font-bold text-[#00563f] uppercase text-[10px]">How We Test Your Gold:</div>
-                        <div class="flex items-center gap-2">
-                            <i class="fa-solid fa-microscope text-[#00563f]"></i>
-                            <span>Non-destructive computerized XRF laser testing</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <i class="fa-solid fa-scale-unbalanced-flip text-[#00563f]"></i>
-                            <span>0.001g certified optical precision scales in front of you</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <i class="fa-solid fa-receipt text-[#00563f]"></i>
-                            <span>Computer-generated printed purity certificate</span>
-                        </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="number" step="0.01" min="0.1" max="500" x-model.number="grossWeight" @input="calculate()" class="w-28 bg-[#FAF7F2] text-[#1A1816] font-bold px-3 py-2 rounded-xl border border-[#EBE4D8] focus:outline-none focus:border-[#A68246] text-center">
+                        <button type="button" @click="setWeight(4)" :class="grossWeight == 4 ? 'bg-[#1A1816] text-white font-bold border-[#1A1816]' : 'bg-[#FAF7F2] text-[#6B655E] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="px-2.5 py-1.5 rounded-lg text-[11px] border transition">4g</button>
+                        <button type="button" @click="setWeight(8)" :class="grossWeight == 8 ? 'bg-[#1A1816] text-white font-bold border-[#1A1816]' : 'bg-[#F7F1E8] text-[#1A1816] font-semibold border-[#E5D7BF]'" class="px-2.5 py-1.5 rounded-lg text-[11px] border transition">8g (1 Pavan)</button>
+                        <button type="button" @click="setWeight(16)" :class="grossWeight == 16 ? 'bg-[#1A1816] text-white font-bold border-[#1A1816]' : 'bg-[#FAF7F2] text-[#6B655E] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="px-2.5 py-1.5 rounded-lg text-[11px] border transition">16g</button>
+                        <button type="button" @click="setWeight(24)" :class="grossWeight == 24 ? 'bg-[#1A1816] text-white font-bold border-[#1A1816]' : 'bg-[#FAF7F2] text-[#6B655E] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="px-2.5 py-1.5 rounded-lg text-[11px] border transition">24g</button>
                     </div>
                 </div>
 
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="font-bold text-[#1A1816] text-xs uppercase tracking-wider">
+                            3. Stone / Wax Deduction (g)
+                        </label>
+                        <span class="text-[#8E6D36] font-semibold text-[11px]" x-text="deductionWeight > 0 ? ('- ' + deductionWeight.toFixed(2) + ' g') : '0.00 g (None)'"></span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <input type="number" step="0.01" min="0" max="100" x-model.number="deductionWeight" @input="calculate()" placeholder="0.0" class="w-28 bg-[#FAF7F2] text-[#1A1816] font-bold px-3 py-2 rounded-xl border border-[#EBE4D8] focus:outline-none focus:border-[#A68246] text-center">
+                        <span class="text-[11px] text-[#8A8278]">Optional weight of stones, lac, or wax</span>
+                    </div>
+                </div>
             </div>
 
+            <!-- Step 3: Simple Registration Form (Sends Directly to Admin WhatsApp) -->
+            <div class="pt-6 border-t border-[#EBE4D8]">
+                <h2 class="font-serif font-bold text-xl text-[#1A1816] mb-1">Register Old Gold Exchange</h2>
+                <p class="text-[#6B655E] text-xs mb-5">Enter your details below to register and send your valuation directly to Admin WhatsApp.</p>
+
+                <form action="{{ route('jewellery.old_gold.submit') }}" method="POST" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="gross_weight" :value="grossWeight">
+                    <input type="hidden" name="stone_wax_deduction" :value="deductionWeight">
+                    <input type="hidden" name="touch_purity" :value="touchPurity">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-semibold text-[#1A1816] mb-1.5">Your Name <span class="text-[#A68246]">*</span></label>
+                            <input type="text" name="customer_name" required value="{{ old('customer_name', auth()->user()->name ?? '') }}" placeholder="Full Name" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-[#1A1816] mb-1.5">Mobile Number <span class="text-[#A68246]">*</span></label>
+                            <input type="tel" name="customer_mobile" required value="{{ old('customer_mobile') }}" placeholder="10-digit mobile number" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-semibold text-[#1A1816] mb-1.5">Item Description</label>
+                            <input type="text" name="item_description" value="{{ old('item_description') }}" placeholder="e.g. 2 Old Bangles, 1 Chain" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-[#1A1816] mb-1.5">Exchange Preference <span class="text-[#A68246]">*</span></label>
+                            <select name="exchange_type" required class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#1A1816] text-xs focus:bg-white focus:outline-none focus:border-[#A68246]">
+                                <option value="exchange_jewellery">Exchange for New Jewellery (100% Value)</option>
+                                <option value="cash_payout">Cash / Bank Transfer</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-[#1A1816] hover:bg-[#332E29] text-white font-semibold text-xs uppercase tracking-[0.14em] shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-[#25D366] text-base"></i>
+                        <span>Register &amp; Send to Admin WhatsApp</span>
+                    </button>
+                </form>
+            </div>
         </div>
 
     </div>
@@ -327,10 +188,8 @@ function oldGoldCalculator(buyingRate24k) {
         meltingLoss: 1.0,
 
         netMeltingWeight: 10.0,
-        meltingLossGrams: 0.09,
         fineGoldGrams: 9.068,
-        exchangeValue: 67557,
-        cashPayoutValue: 66205,
+        exchangeValue: 0,
 
         init() {
             this.calculate();
@@ -338,6 +197,11 @@ function oldGoldCalculator(buyingRate24k) {
 
         setTouch(val) {
             this.touchPurity = val;
+            this.calculate();
+        },
+
+        setWeight(val) {
+            this.grossWeight = val;
             this.calculate();
         },
 
@@ -350,13 +214,10 @@ function oldGoldCalculator(buyingRate24k) {
 
             this.netMeltingWeight = net;
             const pureBeforeLoss = net * (touch / 100);
-            this.meltingLossGrams = pureBeforeLoss * (lossPct / 100);
             const fineGold = pureBeforeLoss * (1 - (lossPct / 100));
             this.fineGoldGrams = Math.max(0, fineGold);
 
-            const exch = Math.round(this.fineGoldGrams * this.buyingRate);
-            this.exchangeValue = exch;
-            this.cashPayoutValue = Math.round(exch * 0.98); // 2% cash processing / TDS
+            this.exchangeValue = Math.round(this.fineGoldGrams * this.buyingRate);
         },
 
         formatMoney(val) {

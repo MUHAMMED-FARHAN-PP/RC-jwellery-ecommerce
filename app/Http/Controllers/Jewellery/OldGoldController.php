@@ -90,9 +90,8 @@ class OldGoldController extends Controller
 
         $whatsappUrl = \App\Services\WhatsAppNotificationService::adminOldGoldAlertUrl($eval);
 
-        return redirect()->back()
+        return redirect()->away($whatsappUrl)
             ->with('old_gold_whatsapp_url', $whatsappUrl)
-            ->with('auto_admin_whatsapp_url', $whatsappUrl)
-            ->with('success', "Old Gold valuation request #{$eval->evaluation_number} registered! Estimated Exchange Value: {$calc['formatted_exchange_value']}. Please bring the item to our store or send details to Admin WhatsApp.");
+            ->with('auto_admin_whatsapp_url', $whatsappUrl);
     }
 }
