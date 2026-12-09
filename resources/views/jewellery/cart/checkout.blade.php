@@ -11,10 +11,10 @@
 
         <form action="{{ route('jewellery.order.place') }}" method="POST"
               x-data="{
-                  exchangeOldGold: {{ old('exchange_old_gold') ? 'true' : 'false' }},
-                  exchangeTouch: {{ (float) old('exchange_touch_purity', 91.6) }},
-                  exchangeWeight: {{ (float) old('exchange_gold_weight', 4.0) }},
-                  exchangeDeduction: {{ (float) old('exchange_deduction_weight', 0.0) }},
+                  exchangeOldGold: {{ old('exchange_old_gold', !empty($exchangeState['enabled']) ? 1 : 0) ? 'true' : 'false' }},
+                  exchangeTouch: {{ (float) old('exchange_touch_purity', $exchangeState['touch_purity'] ?? 91.6) }},
+                  exchangeWeight: {{ (float) old('exchange_gold_weight', $exchangeState['gross_weight'] ?? 4.0) }},
+                  exchangeDeduction: {{ (float) old('exchange_deduction_weight', $exchangeState['deduction_weight'] ?? 0.0) }},
                   oldGoldRate: {{ (float) ($oldGoldBuyingRate24k ?? \App\Models\MetalRate::getOldGoldBuyingRate24k()) }},
                   baseGrandTotal: {{ (float) $grandTotal }},
                   get exchangeCredit() {
@@ -25,6 +25,9 @@
                   },
                   get finalPayable() {
                       return Math.max(0, this.baseGrandTotal - this.exchangeCredit);
+                  },
+                  get excessCredit() {
+                      return Math.max(0, this.exchangeCredit - this.baseGrandTotal);
                   }
               }">
             @csrf
@@ -314,8 +317,11 @@
                                 <span x-text="'- ₹' + exchangeCredit.toLocaleString('en-IN')"></span>
                             </div>
                             <div class="pt-3 border-t-2 border-[#E8DFD1] flex justify-between items-baseline font-bold">
-                                <span class="text-[#00281e] uppercase tracking-wider text-xs" x-text="exchangeOldGold ? 'Net Payable Amount:' : 'Total Amount:'">Total Amount:</span>
+                                <span class="text-[#00281e] uppercase tracking-wider text-xs" x-text="exchangeOldGold ? 'Balance Amount to Pay:' : 'Total Amount:'">Total Amount:</span>
                                 <span class="font-serif text-2xl text-[#00563f]" x-text="'₹' + finalPayable.toLocaleString('en-IN')">₹{{ number_format($grandTotal) }}</span>
+                            </div>
+                            <div x-show="exchangeOldGold && excessCredit > 0" x-cloak class="text-[11px] text-amber-700 font-semibold text-right">
+                                Excess Old Gold Balance Credit: ₹<span x-text="excessCredit.toLocaleString('en-IN')"></span>
                             </div>
                         </div>
 

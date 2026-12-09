@@ -195,14 +195,98 @@
                         @endif
                     </div>
 
-                    <!-- ACTION BUTTONS -->
-                    <div class="mt-8 pt-6 border-t border-[#E8DFD1] space-y-3">
+                    <!-- EXCHANGE OLD GOLD & ACTION BUTTONS -->
+                    <div class="mt-8 pt-6 border-t border-[#E8DFD1] space-y-4"
+                         x-data="{
+                             exchangeOldGold: false,
+                             exchangeTouch: 91.6,
+                             exchangeWeight: 4.0,
+                             exchangeDeduction: 0.0,
+                             oldGoldRate: {{ (float) \App\Models\MetalRate::getOldGoldBuyingRate24k() }},
+                             productPrice: {{ (float) $priceBreakdown['final_price'] }},
+                             get exchangeCredit() {
+                                 if (!this.exchangeOldGold) return 0;
+                                 const net = Math.max(0, (parseFloat(this.exchangeWeight) || 0) - (parseFloat(this.exchangeDeduction) || 0));
+                                 const fine = net * ((parseFloat(this.exchangeTouch) || 0) / 100) * 0.99;
+                                 return Math.round(fine * this.oldGoldRate);
+                             },
+                             get balanceAmount() {
+                                 return Math.max(0, Math.round(this.productPrice - this.exchangeCredit));
+                             },
+                             get excessCredit() {
+                                 return Math.max(0, Math.round(this.exchangeCredit - this.productPrice));
+                             }
+                         }">
+
+                        <!-- Optional Old Gold Exchange Calculator -->
+                        <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] space-y-3 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-solid fa-scale-balanced text-[#00563f]"></i>
+                                    <div>
+                                        <div class="font-bold text-[#00281e]">Exchange Old Gold</div>
+                                        <div class="text-[10px] text-[#556960]">Rate: ₹{{ number_format(\App\Models\MetalRate::getOldGoldBuyingRate24k()) }}/g • Instant balance recalculation</div>
+                                    </div>
+                                </div>
+                                <label class="inline-flex items-center gap-2 cursor-pointer px-3 py-1.5 rounded-xl bg-white border border-[#D8CEBC] font-bold text-[#00281e]">
+                                    <input type="checkbox" x-model="exchangeOldGold" class="accent-[#00563f] rounded">
+                                    <span>Exchange</span>
+                                </label>
+                            </div>
+
+                            <div x-show="exchangeOldGold" x-cloak x-transition class="space-y-3 pt-2 border-t border-[#E8DFD1]">
+                                <div>
+                                    <label class="block font-semibold text-[#2d473e] mb-1.5">Old Gold Touch / Purity</label>
+                                    <div class="grid grid-cols-5 gap-1.5">
+                                        <button type="button" @click="exchangeTouch = 99.9" :class="exchangeTouch == 99.9 ? 'bg-[#00563f] text-white font-bold border-[#00563f]' : 'bg-white text-[#00281e] border-[#D8CEBC]'" class="py-1.5 px-1 rounded-lg border text-center text-[11px] transition">99.9</button>
+                                        <button type="button" @click="exchangeTouch = 99.5" :class="exchangeTouch == 99.5 ? 'bg-[#00563f] text-white font-bold border-[#00563f]' : 'bg-white text-[#00281e] border-[#D8CEBC]'" class="py-1.5 px-1 rounded-lg border text-center text-[11px] transition">99.5</button>
+                                        <button type="button" @click="exchangeTouch = 91.6" :class="exchangeTouch == 91.6 ? 'bg-[#00563f] text-white font-bold border-[#00563f]' : 'bg-white text-[#00281e] border-[#D8CEBC]'" class="py-1.5 px-1 rounded-lg border text-center text-[11px] transition">92</button>
+                                        <button type="button" @click="exchangeTouch = 85.0" :class="exchangeTouch == 85.0 ? 'bg-[#00563f] text-white font-bold border-[#00563f]' : 'bg-white text-[#00281e] border-[#D8CEBC]'" class="py-1.5 px-1 rounded-lg border text-center text-[11px] transition">85</button>
+                                        <button type="button" @click="exchangeTouch = 75.0" :class="exchangeTouch == 75.0 ? 'bg-[#00563f] text-white font-bold border-[#00563f]' : 'bg-white text-[#00281e] border-[#D8CEBC]'" class="py-1.5 px-1 rounded-lg border text-center text-[11px] transition">75</button>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block font-semibold text-[#2d473e] mb-1">Gross Weight (g)</label>
+                                        <input type="number" step="0.01" min="0.1" max="1000" x-model.number="exchangeWeight" class="w-full px-3 py-2 rounded-xl border border-[#D8CEBC] bg-white font-bold text-[#00281e]">
+                                    </div>
+                                    <div>
+                                        <label class="block font-semibold text-[#2d473e] mb-1">Stone Deduction (g)</label>
+                                        <input type="number" step="0.01" min="0" max="500" x-model.number="exchangeDeduction" class="w-full px-3 py-2 rounded-xl border border-[#D8CEBC] bg-white font-bold text-[#00281e]">
+                                    </div>
+                                </div>
+
+                                <div class="p-3 rounded-xl bg-white border border-[#E8DFD1] space-y-1.5">
+                                    <div class="flex justify-between text-[#556960]">
+                                        <span>Product Total:</span>
+                                        <span class="font-semibold text-[#00281e]" x-text="'₹' + Math.round(productPrice).toLocaleString('en-IN')"></span>
+                                    </div>
+                                    <div class="flex justify-between text-emerald-700 font-semibold">
+                                        <span>Old Gold Exchange Value:</span>
+                                        <span x-text="'- ₹' + exchangeCredit.toLocaleString('en-IN')"></span>
+                                    </div>
+                                    <div class="pt-1.5 border-t border-[#E8DFD1] flex justify-between items-baseline font-bold">
+                                        <span class="text-[#00281e] uppercase tracking-wider text-[11px]">Balance Amount to Pay:</span>
+                                        <span class="font-serif text-lg text-[#00563f]" x-text="'₹' + balanceAmount.toLocaleString('en-IN')"></span>
+                                    </div>
+                                    <div x-show="excessCredit > 0" class="text-[11px] text-amber-700 font-semibold">
+                                        Excess Old Gold Balance Credit: ₹<span x-text="excessCredit.toLocaleString('en-IN')"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="flex flex-col sm:flex-row gap-3">
                             <!-- Add to Bag -->
                             <form action="{{ route('jewellery.cart.add') }}" method="POST" class="flex-1">
                                 @csrf
                                 <input type="hidden" name="jewellery_item_id" value="{{ $item->id }}">
                                 <input type="hidden" name="quantity" value="1">
+                                <input type="hidden" name="exchange_old_gold" :value="exchangeOldGold ? 1 : 0">
+                                <input type="hidden" name="exchange_touch_purity" :value="exchangeTouch" :disabled="!exchangeOldGold">
+                                <input type="hidden" name="exchange_gold_weight" :value="exchangeWeight" :disabled="!exchangeOldGold">
+                                <input type="hidden" name="exchange_deduction_weight" :value="exchangeDeduction" :disabled="!exchangeOldGold">
                                 <button type="submit" class="w-full py-3.5 px-6 bg-[#FAF7F2] hover:bg-[#E8DFD1] text-[#004734] font-bold rounded-2xl border border-[#D8CEBC] transition-all shadow-sm text-xs uppercase tracking-wider flex items-center justify-center gap-2">
                                     <i class="fa-solid fa-bag-shopping text-sm text-[#00563f]"></i>
                                     <span>Add to Shopping Bag</span>
@@ -215,9 +299,13 @@
                                 <input type="hidden" name="jewellery_item_id" value="{{ $item->id }}">
                                 <input type="hidden" name="quantity" value="1">
                                 <input type="hidden" name="buy_now" value="1">
+                                <input type="hidden" name="exchange_old_gold" :value="exchangeOldGold ? 1 : 0">
+                                <input type="hidden" name="exchange_touch_purity" :value="exchangeTouch" :disabled="!exchangeOldGold">
+                                <input type="hidden" name="exchange_gold_weight" :value="exchangeWeight" :disabled="!exchangeOldGold">
+                                <input type="hidden" name="exchange_deduction_weight" :value="exchangeDeduction" :disabled="!exchangeOldGold">
                                 <button type="submit" class="w-full py-3.5 px-6 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-stone-950 font-bold rounded-2xl transition-all shadow-lg text-xs uppercase tracking-wider flex items-center justify-center gap-2">
                                     <i class="fa-solid fa-bolt text-sm"></i>
-                                    <span>Instant Checkout</span>
+                                    <span x-text="exchangeOldGold ? 'Checkout (Balance ₹' + balanceAmount.toLocaleString('en-IN') + ')' : 'Instant Checkout'">Instant Checkout</span>
                                 </button>
                             </form>
                         </div>

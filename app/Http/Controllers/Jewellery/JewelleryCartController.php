@@ -68,7 +68,15 @@ class JewelleryCartController extends Controller
             'grand_total' => $grandTotal,
         ];
 
-        return view('jewellery.cart.index', compact('cartItems', 'summary'));
+        $oldGoldBuyingRate24k = MetalRate::getOldGoldBuyingRate24k();
+        $exchangeState = session('jewellery_exchange', [
+            'enabled' => false,
+            'touch_purity' => 91.6,
+            'gross_weight' => 4.0,
+            'deduction_weight' => 0.0,
+        ]);
+
+        return view('jewellery.cart.index', compact('cartItems', 'summary', 'oldGoldBuyingRate24k', 'exchangeState'));
     }
 
     /**
@@ -100,6 +108,15 @@ class JewelleryCartController extends Controller
         }
 
         session()->put('jewellery_cart', $cart);
+
+        if ($request->boolean('exchange_old_gold')) {
+            session()->put('jewellery_exchange', [
+                'enabled' => true,
+                'touch_purity' => (float) $request->input('exchange_touch_purity', 91.6),
+                'gross_weight' => max(0.1, (float) $request->input('exchange_gold_weight', 4.0)),
+                'deduction_weight' => max(0, (float) $request->input('exchange_deduction_weight', 0.0)),
+            ]);
+        }
 
         if ($request->input('buy_now')) {
             return redirect()->route('jewellery.checkout');
@@ -192,6 +209,22 @@ class JewelleryCartController extends Controller
         $rates = MetalRate::getAllActive();
         $oldGoldBuyingRate24k = MetalRate::getOldGoldBuyingRate24k();
 
+        if (request()->has('exchange_old_gold')) {
+            session()->put('jewellery_exchange', [
+                'enabled' => request()->boolean('exchange_old_gold'),
+                'touch_purity' => (float) request()->input('exchange_touch_purity', 91.6),
+                'gross_weight' => max(0.1, (float) request()->input('exchange_gold_weight', 4.0)),
+                'deduction_weight' => max(0, (float) request()->input('exchange_deduction_weight', 0.0)),
+            ]);
+        }
+
+        $exchangeState = session('jewellery_exchange', [
+            'enabled' => false,
+            'touch_purity' => 91.6,
+            'gross_weight' => 4.0,
+            'deduction_weight' => 0.0,
+        ]);
+
         return view('jewellery.cart.checkout', compact(
             'cartItems',
             'totalGoldAmount',
@@ -202,7 +235,8 @@ class JewelleryCartController extends Controller
             'totalGst',
             'grandTotal',
             'rates',
-            'oldGoldBuyingRate24k'
+            'oldGoldBuyingRate24k',
+            'exchangeState'
         ));
     }
 
@@ -377,8 +411,8 @@ class JewelleryCartController extends Controller
             return $order;
         });
 
-        // Clear cart
-        session()->forget('jewellery_cart');
+        // Clear cart and exchange state
+        session()->forget(['jewellery_cart', 'jewellery_exchange']);
 
         return redirect()->route('jewellery.order.confirmation', $order->order_number)
             ->with('auto_admin_whatsapp_url', \App\Services\WhatsAppNotificationService::adminOrderAlertUrl($order))

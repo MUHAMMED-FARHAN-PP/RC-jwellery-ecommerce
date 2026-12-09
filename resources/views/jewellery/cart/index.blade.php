@@ -98,7 +98,27 @@
                 </div>
 
                 <!-- Order Summary (4 cols - Pearl Cream Card) -->
-                <div class="lg:col-span-4 bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 shadow-xl border border-[#E8DFD1] space-y-5 text-[#00281e]">
+                <div class="lg:col-span-4 bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 shadow-xl border border-[#E8DFD1] space-y-5 text-[#00281e]"
+                     x-data="{
+                         exchangeOldGold: {{ !empty($exchangeState['enabled']) ? 'true' : 'false' }},
+                         exchangeTouch: {{ (float) ($exchangeState['touch_purity'] ?? 91.6) }},
+                         exchangeWeight: {{ (float) ($exchangeState['gross_weight'] ?? 4.0) }},
+                         exchangeDeduction: {{ (float) ($exchangeState['deduction_weight'] ?? 0.0) }},
+                         oldGoldRate: {{ (float) ($oldGoldBuyingRate24k ?? \App\Models\MetalRate::getOldGoldBuyingRate24k()) }},
+                         baseGrandTotal: {{ (float) $summary['grand_total'] }},
+                         get exchangeCredit() {
+                             if (!this.exchangeOldGold) return 0;
+                             const net = Math.max(0, (parseFloat(this.exchangeWeight) || 0) - (parseFloat(this.exchangeDeduction) || 0));
+                             const fine = net * ((parseFloat(this.exchangeTouch) || 0) / 100) * 0.99;
+                             return Math.round(fine * this.oldGoldRate);
+                         },
+                         get balanceAmount() {
+                             return Math.max(0, Math.round(this.baseGrandTotal - this.exchangeCredit));
+                         },
+                         get excessCredit() {
+                             return Math.max(0, Math.round(this.exchangeCredit - this.baseGrandTotal));
+                         }
+                     }">
                     <h3 class="font-serif font-bold text-lg text-[#00281e] border-b border-[#E8DFD1] pb-3">
                         Order Summary
                     </h3>
@@ -131,14 +151,57 @@
                             <span class="font-bold">FREE</span>
                         </div>
 
-                        <!-- Grand Total -->
+                        <!-- Exchange Old Gold Option -->
+                        <div class="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-[#00281e] flex items-center gap-1.5">
+                                    <i class="fa-solid fa-scale-balanced text-[#00563f]"></i>
+                                    Exchange Old Gold
+                                </span>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-[#00563f]">
+                                    <input type="checkbox" x-model="exchangeOldGold" class="accent-[#00563f] rounded">
+                                    <span>Apply</span>
+                                </label>
+                            </div>
+
+                            <div x-show="exchangeOldGold" x-cloak x-transition class="space-y-2.5 pt-2 border-t border-[#E8DFD1]">
+                                <div class="grid grid-cols-5 gap-1">
+                                    <button type="button" @click="exchangeTouch = 99.9" :class="exchangeTouch == 99.9 ? 'bg-[#00563f] text-white font-bold border-[#00563f]' : 'bg-white text-[#00281e] border-[#D8CEBC]'" class="py-1 rounded-lg border text-[10px]">99.9</button>
+                                    <button type="button" @click="exchangeTouch = 99.5" :class="exchangeTouch == 99.5 ? 'bg-[#00563f] text-white font-bold border-[#00563f]' : 'bg-white text-[#00281e] border-[#D8CEBC]'" class="py-1 rounded-lg border text-[10px]">99.5</button>
+                                    <button type="button" @click="exchangeTouch = 91.6" :class="exchangeTouch == 91.6 ? 'bg-[#00563f] text-white font-bold border-[#00563f]' : 'bg-white text-[#00281e] border-[#D8CEBC]'" class="py-1 rounded-lg border text-[10px]">92</button>
+                                    <button type="button" @click="exchangeTouch = 85.0" :class="exchangeTouch == 85.0 ? 'bg-[#00563f] text-white font-bold border-[#00563f]' : 'bg-white text-[#00281e] border-[#D8CEBC]'" class="py-1 rounded-lg border text-[10px]">85</button>
+                                    <button type="button" @click="exchangeTouch = 75.0" :class="exchangeTouch == 75.0 ? 'bg-[#00563f] text-white font-bold border-[#00563f]' : 'bg-white text-[#00281e] border-[#D8CEBC]'" class="py-1 rounded-lg border text-[10px]">75</button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[10px] text-[#556960] mb-0.5">Gross Wt (g)</label>
+                                        <input type="number" step="0.01" min="0.1" max="1000" x-model.number="exchangeWeight" class="w-full px-2.5 py-1.5 rounded-lg border border-[#D8CEBC] bg-white font-bold text-[#00281e]">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] text-[#556960] mb-0.5">Deduction (g)</label>
+                                        <input type="number" step="0.01" min="0" max="500" x-model.number="exchangeDeduction" class="w-full px-2.5 py-1.5 rounded-lg border border-[#D8CEBC] bg-white font-bold text-[#00281e]">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div x-show="exchangeOldGold && exchangeCredit > 0" x-cloak class="flex justify-between text-emerald-700 font-bold">
+                            <span>Old Gold Exchange Credit:</span>
+                            <span x-text="'- ₹' + exchangeCredit.toLocaleString('en-IN')"></span>
+                        </div>
+
+                        <!-- Grand Total / Balance Amount -->
                         <div class="pt-4 border-t-2 border-[#E8DFD1] flex justify-between items-baseline">
-                            <span class="font-bold text-[#00281e] uppercase tracking-wider text-xs">Total Amount:</span>
-                            <span class="font-serif font-bold text-2xl text-[#00563f]">₹{{ number_format($summary['grand_total']) }}</span>
+                            <span class="font-bold text-[#00281e] uppercase tracking-wider text-xs" x-text="exchangeOldGold ? 'Balance Amount:' : 'Total Amount:'">Total Amount:</span>
+                            <span class="font-serif font-bold text-2xl text-[#00563f]" x-text="'₹' + balanceAmount.toLocaleString('en-IN')">₹{{ number_format($summary['grand_total']) }}</span>
+                        </div>
+                        <div x-show="exchangeOldGold && excessCredit > 0" x-cloak class="text-[11px] text-amber-700 font-semibold text-right">
+                            Excess Old Gold Balance: ₹<span x-text="excessCredit.toLocaleString('en-IN')"></span>
                         </div>
                     </div>
 
-                    <a href="{{ route('jewellery.checkout') }}" class="w-full block text-center py-3.5 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-stone-950 font-bold rounded-2xl shadow-lg transition-all text-xs uppercase tracking-wider">
+                    <a :href="exchangeOldGold ? '{{ route('jewellery.checkout') }}?exchange_old_gold=1&exchange_touch_purity=' + exchangeTouch + '&exchange_gold_weight=' + exchangeWeight + '&exchange_deduction_weight=' + exchangeDeduction : '{{ route('jewellery.checkout') }}'"
+                       class="w-full block text-center py-3.5 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-stone-950 font-bold rounded-2xl shadow-lg transition-all text-xs uppercase tracking-wider">
                         Proceed To Checkout <i class="fa-solid fa-arrow-right ml-1"></i>
                     </a>
 
