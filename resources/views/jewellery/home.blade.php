@@ -264,14 +264,14 @@
                 </a>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
                 @foreach($featuredItems as $item)
                     @php
                         $calc = $item->price_breakdown;
                     @endphp
                     <div class="bg-white rounded-xl overflow-hidden border border-[#EBE4D8] hover:border-[#A68246] hover:shadow-lg transition-all flex flex-col group text-[#003829]">
                         <!-- Image & Badges -->
-                        <div class="relative h-60 bg-[#F7F1E8] overflow-hidden">
+                        <div class="relative h-40 sm:h-60 bg-[#F7F1E8] overflow-hidden">
                             <a href="{{ route('jewellery.products.show', $item->slug) }}">
                                 <img src="{{ $item->image_url }}" alt="{{ $item->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                             </a>
@@ -294,7 +294,7 @@
                         </div>
 
                         <!-- Content & Price Breakdown -->
-                        <div class="p-5 flex-1 flex flex-col justify-between">
+                        <div class="p-3 sm:p-5 flex-1 flex flex-col justify-between">
                             <div>
                                 <div class="text-[10px] font-semibold text-[#A68246] tracking-wider uppercase mb-1">
                                     {{ $item->category?->name }} • {{ $item->gender }}
@@ -473,7 +473,7 @@
             </div>
 
             <!-- Category Products Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-4">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mt-4">
                 @foreach($categoryShowcase as $cat)
                     @foreach($cat->activeItems as $item)
                         @php $calc = $item->price_breakdown; @endphp
@@ -483,7 +483,7 @@
                              x-transition:enter-end="opacity-100 scale-100"
                              class="bg-white rounded-xl overflow-hidden border border-[#EBE4D8] hover:border-[#A68246] hover:shadow-lg transition-all flex flex-col group text-[#003829]">
                             <!-- Product Image & Badges -->
-                            <div class="relative h-56 bg-[#F7F1E8] overflow-hidden">
+                            <div class="relative h-40 sm:h-56 bg-[#F7F1E8] overflow-hidden">
                                 <a href="{{ route('jewellery.products.show', $item->slug) }}">
                                     <img src="{{ $item->image_url }}" alt="{{ $item->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                                 </a>
