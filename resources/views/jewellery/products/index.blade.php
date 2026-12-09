@@ -3,7 +3,14 @@
 @section('title', ($currentCategory ? $currentCategory->name . ' - ' : '') . 'All Jewellery - RC Jewellery')
 
 @section('content')
-<div class="py-10 bg-[#FAF7F2] min-h-screen text-[#00281e]">
+<div class="py-10 bg-[#FAF7F2] min-h-screen text-[#00281e]"
+     x-data="{
+         mobileFilterDrawer: false,
+         selectedCategory: '{{ request('category', $currentCategory?->slug ?? '') }}',
+         selectedPurity: '{{ request('purity', '') }}',
+         selectedWeight: '{{ request('weight_range', '') }}',
+         selectedGender: '{{ request('gender', '') }}'
+     }">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header & Breadcrumb -->
         <div class="mb-8">
@@ -34,10 +41,150 @@
             </div>
         </div>
 
+        <!-- Mobile Category & Filter Trigger Bar (Visible < lg) -->
+        <div class="lg:hidden mb-5 flex items-center justify-between gap-3">
+            <button type="button" @click="mobileFilterDrawer = true"
+                    class="flex-1 py-3 px-4 rounded-xl bg-[#003829] hover:bg-[#00563f] text-white font-semibold text-xs flex items-center justify-between shadow-sm transition">
+                <span class="flex items-center gap-2">
+                    <i class="fa-solid fa-bars-staggered text-[#C8A464]"></i>
+                    <span>Select Category &amp; Filters</span>
+                </span>
+                <span class="px-2 py-0.5 rounded-full bg-white/15 text-[#C8A464] text-[10px]">
+                    {{ $currentCategory ? $currentCategory->name : 'All' }}
+                </span>
+            </button>
+
+            @if(request()->anyFilled(['category', 'purity', 'weight_range', 'gender', 'q']) || $currentCategory)
+                <a href="{{ route('jewellery.products.index') }}" class="py-3 px-3.5 rounded-xl bg-white border border-[#EBE4D8] text-[#003829] font-semibold text-xs">
+                    Reset
+                </a>
+            @endif
+        </div>
+
+        <!-- Mobile Slide-In Category & Filter Drawer from Left -->
+        <div x-show="mobileFilterDrawer" x-cloak class="fixed inset-0 z-50 lg:hidden flex" role="dialog" aria-modal="true">
+            <!-- Backdrop -->
+            <div x-show="mobileFilterDrawer"
+                 x-transition:enter="transition-opacity ease-out duration-300"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition-opacity ease-in duration-200"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 @click="mobileFilterDrawer = false"
+                 class="fixed inset-0 bg-black/50 backdrop-blur-xs"></div>
+
+            <!-- Left Slide Panel -->
+            <aside x-show="mobileFilterDrawer"
+                   x-transition:enter="transition ease-out duration-300 transform"
+                   x-transition:enter-start="-translate-x-full"
+                   x-transition:enter-end="translate-x-0"
+                   x-transition:leave="transition ease-in duration-200 transform"
+                   x-transition:leave-start="translate-x-0"
+                   x-transition:leave-end="-translate-x-full"
+                   class="relative z-10 w-80 max-w-[85vw] h-full bg-white shadow-2xl flex flex-col text-[#003829]">
+
+                <div class="px-5 py-4 bg-[#002d21] text-white flex items-center justify-between border-b border-[#0a5440]">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-[#C8A464]"></i>
+                        <span class="font-serif font-bold text-base">Select Category</span>
+                    </div>
+                    <button type="button" @click="mobileFilterDrawer = false" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <form action="{{ route('jewellery.products.index') }}" method="GET" class="flex-1 flex flex-col overflow-hidden">
+                    @if(request('q'))
+                        <input type="hidden" name="q" value="{{ request('q') }}">
+                    @endif
+                    <input type="hidden" name="category" :value="selectedCategory">
+                    <input type="hidden" name="purity" :value="selectedPurity">
+                    <input type="hidden" name="weight_range" :value="selectedWeight">
+                    <input type="hidden" name="gender" :value="selectedGender">
+
+                    <div class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+                        <!-- Categories -->
+                        <div>
+                            <div class="font-bold text-[#A68246] uppercase tracking-wider text-[10px] mb-2">Categories</div>
+                            <div class="space-y-1.5">
+                                <button type="button" @click="selectedCategory = ''"
+                                        :class="selectedCategory === '' ? 'bg-[#003829] text-white font-bold border-[#003829]' : 'bg-[#FAF7F2] text-[#003829] border-[#EBE4D8]'"
+                                        class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border transition text-left">
+                                    <span>All Categories</span>
+                                    <i class="fa-solid fa-check text-[10px]" x-show="selectedCategory === ''"></i>
+                                </button>
+                                @foreach($categories as $cat)
+                                    <button type="button" @click="selectedCategory = '{{ $cat->slug }}'"
+                                            :class="selectedCategory === '{{ $cat->slug }}' ? 'bg-[#003829] text-white font-bold border-[#003829]' : 'bg-[#FAF7F2] text-[#003829] border-[#EBE4D8]'"
+                                            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border transition text-left">
+                                        <span>{{ $cat->name }}</span>
+                                        <span class="text-[10px] opacity-80">({{ $cat->active_items_count }})</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <!-- Purity -->
+                        <div class="pt-4 border-t border-[#EBE4D8]">
+                            <div class="font-bold text-[#A68246] uppercase tracking-wider text-[10px] mb-2">Gold Purity</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                @foreach(['22K', '24K', '18K', '14K'] as $p)
+                                    <button type="button" @click="selectedPurity = (selectedPurity === '{{ $p }}' ? '' : '{{ $p }}')"
+                                            :class="selectedPurity === '{{ $p }}' ? 'bg-[#003829] text-white font-bold border-[#003829]' : 'bg-[#FAF7F2] text-[#003829] border-[#EBE4D8]'"
+                                            class="py-2 px-3 rounded-xl border text-center transition">
+                                        {{ $p }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <!-- Weight Range -->
+                        <div class="pt-4 border-t border-[#EBE4D8]">
+                            <div class="font-bold text-[#A68246] uppercase tracking-wider text-[10px] mb-2">Gold Weight</div>
+                            <div class="space-y-1.5">
+                                @foreach(['0-5' => 'Under 5 Grams', '5-10' => '5g to 10g (~1 Pavan)', '10-20' => '10g to 20g', '20-50' => '20g to 50g', '50+' => '50g+ Heavy Bridal'] as $val => $label)
+                                    <button type="button" @click="selectedWeight = (selectedWeight === '{{ $val }}' ? '' : '{{ $val }}')"
+                                            :class="selectedWeight === '{{ $val }}' ? 'bg-[#003829] text-white font-bold border-[#003829]' : 'bg-[#FAF7F2] text-[#003829] border-[#EBE4D8]'"
+                                            class="w-full text-left px-3 py-2 rounded-xl border transition">
+                                        {{ $label }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <!-- Gender -->
+                        <div class="pt-4 border-t border-[#EBE4D8]">
+                            <div class="font-bold text-[#A68246] uppercase tracking-wider text-[10px] mb-2">Gender</div>
+                            <div class="grid grid-cols-3 gap-2">
+                                @foreach(['women' => 'Women', 'men' => 'Men', 'unisex' => 'Unisex'] as $gVal => $gLabel)
+                                    <button type="button" @click="selectedGender = (selectedGender === '{{ $gVal }}' ? '' : '{{ $gVal }}')"
+                                            :class="selectedGender === '{{ $gVal }}' ? 'bg-[#003829] text-white font-bold border-[#003829]' : 'bg-[#FAF7F2] text-[#003829] border-[#EBE4D8]'"
+                                            class="py-2 px-2 rounded-xl border text-center transition">
+                                        {{ $gLabel }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sticky Drawer Footer with Clear & OK Button -->
+                    <div class="p-4 border-t border-[#EBE4D8] bg-[#FAF7F2] flex items-center gap-2.5">
+                        <a href="{{ route('jewellery.products.index') }}" class="px-4 py-3 rounded-xl bg-white border border-[#EBE4D8] text-[#003829] font-semibold text-xs text-center">
+                            Clear
+                        </a>
+                        <button type="submit" class="flex-1 py-3 px-5 rounded-xl bg-[#003829] hover:bg-[#00563f] text-white font-bold text-xs uppercase tracking-wider shadow-sm transition">
+                            OK — Show Filtered
+                        </button>
+                    </div>
+                </form>
+            </aside>
+        </div>
+
         <!-- Catalog Layout: Filters Sidebar + Products Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            <!-- Sidebar Filters (Pearl Cream Card) -->
-            <div class="lg:col-span-1">
+            <!-- Desktop Sidebar Filters (Hidden on mobile, slide-in drawer used on mobile) -->
+            <div class="hidden lg:block lg:col-span-1">
                 <div class="bg-[#FFFDF9] rounded-2xl p-5 shadow-lg border border-[#E8DFD1] space-y-6 sticky top-28 text-[#00281e]">
                     <div class="flex items-center justify-between border-b border-[#E8DFD1] pb-3">
                         <span class="font-serif font-bold text-base text-[#00281e]">Filters</span>
