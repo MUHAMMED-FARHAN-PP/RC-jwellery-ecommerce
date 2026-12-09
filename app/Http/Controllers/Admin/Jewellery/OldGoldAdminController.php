@@ -35,6 +35,7 @@ class OldGoldAdminController extends Controller
         $evaluations = $query->paginate(15)->withQueryString();
         $buyingRate24k = MetalRate::getOldGoldBuyingRate24k();
         $sellingRate24k = MetalRate::getOldGoldSellingRate24k();
+        $meltingLossPercent = (float) Setting::get('old_gold_melting_loss_percent', '1.0');
 
         $stats = [
             'total_evaluations' => OldGoldEvaluation::count(),
@@ -42,17 +43,18 @@ class OldGoldAdminController extends Controller
             'total_exchange_value' => OldGoldEvaluation::sum('total_exchange_value'),
         ];
 
-        return view('admin.jewellery.old_gold.index', compact('evaluations', 'buyingRate24k', 'sellingRate24k', 'stats'));
+        return view('admin.jewellery.old_gold.index', compact('evaluations', 'buyingRate24k', 'sellingRate24k', 'meltingLossPercent', 'stats'));
     }
 
     /**
-     * Update Old Gold Buying & Selling Rates per gram
+     * Update Old Gold Buying & Selling Rates per gram and Melting Loss %
      */
     public function updateRate(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'old_gold_buying_rate' => 'required|numeric|min:1',
             'old_gold_selling_rate' => 'nullable|numeric|min:1',
+            'old_gold_melting_loss_percent' => 'nullable|numeric|min:0|max:20',
         ]);
 
         $rate24k = MetalRate::where('metal', 'gold')->where('purity', '24K')->first();
@@ -64,13 +66,20 @@ class OldGoldAdminController extends Controller
             Setting::set('old_gold_selling_rate_24k', (string) $validated['old_gold_selling_rate']);
         }
 
+        if (isset($validated['old_gold_melting_loss_percent']) && $validated['old_gold_melting_loss_percent'] !== null) {
+            Setting::set('old_gold_melting_loss_percent', (string) $validated['old_gold_melting_loss_percent']);
+        }
+
         MetalRate::clearRateCache('gold', '24K');
 
         $sellMsg = isset($validated['old_gold_selling_rate'])
             ? " | Selling Rate: ₹" . number_format((float) $validated['old_gold_selling_rate']) . "/g"
             : '';
+        $lossMsg = isset($validated['old_gold_melting_loss_percent'])
+            ? " | Melting Loss: " . number_format((float) $validated['old_gold_melting_loss_percent'], 2) . "%"
+            : '';
 
-        return redirect()->back()->with('success', "Old Gold Buying Rate updated to ₹" . number_format((float) $validated['old_gold_buying_rate']) . "/g{$sellMsg}.");
+        return redirect()->back()->with('success', "Old Gold Buying Rate updated to ₹" . number_format((float) $validated['old_gold_buying_rate']) . "/g{$sellMsg}{$lossMsg}.");
     }
 
     /**

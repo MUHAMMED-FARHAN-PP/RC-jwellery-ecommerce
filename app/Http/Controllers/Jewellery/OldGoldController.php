@@ -22,8 +22,9 @@ class OldGoldController extends Controller
         $rate24kBuying = MetalRate::getOldGoldBuyingRate24k();
         $rate22kSelling = MetalRate::getRate('gold', '22K');
         $rate24kSelling = MetalRate::getRate('gold', '24K');
+        $meltingLossPercent = (float) \App\Models\Setting::get('old_gold_melting_loss_percent', '1.0');
 
-        return view('jewellery.old_gold.index', compact('rate24kBuying', 'rate22kSelling', 'rate24kSelling'));
+        return view('jewellery.old_gold.index', compact('rate24kBuying', 'rate22kSelling', 'rate24kSelling', 'meltingLossPercent'));
     }
 
     /**
@@ -34,7 +35,8 @@ class OldGoldController extends Controller
         $grossWeight = (float) $request->input('gross_weight', 10);
         $deductionWeight = (float) $request->input('deduction_weight', 0);
         $touchPurity = (float) $request->input('touch_purity', 91.60);
-        $meltingLossPercent = (float) $request->input('melting_loss_percent', 1.00);
+        $defaultLoss = (float) \App\Models\Setting::get('old_gold_melting_loss_percent', '1.0');
+        $meltingLossPercent = (float) $request->input('melting_loss_percent', $defaultLoss);
 
         $calc = JewelleryPriceCalculator::calculateOldGold(
             $grossWeight,
@@ -67,8 +69,9 @@ class OldGoldController extends Controller
         $gross = (float) $validated['gross_weight'];
         $deduction = (float) ($validated['stone_wax_deduction'] ?? 0);
         $touch = (float) $validated['touch_purity'];
+        $meltingLoss = (float) \App\Models\Setting::get('old_gold_melting_loss_percent', '1.0');
 
-        $calc = JewelleryPriceCalculator::calculateOldGold($gross, $deduction, $touch, 1.00);
+        $calc = JewelleryPriceCalculator::calculateOldGold($gross, $deduction, $touch, $meltingLoss);
 
         $eval = OldGoldEvaluation::create([
             'evaluation_number' => 'OG-' . date('Ymd') . '-' . strtoupper(Str::random(4)),
@@ -79,7 +82,7 @@ class OldGoldController extends Controller
             'stone_wax_deduction' => $deduction,
             'net_melting_weight' => $calc['net_melting_weight'],
             'touch_purity' => $touch,
-            'melting_loss_percent' => 1.00,
+            'melting_loss_percent' => $meltingLoss,
             'fine_gold_grams' => $calc['fine_gold_weight'],
             'applied_buying_rate' => $calc['buying_rate_24k'],
             'total_exchange_value' => $calc['exchange_value'],

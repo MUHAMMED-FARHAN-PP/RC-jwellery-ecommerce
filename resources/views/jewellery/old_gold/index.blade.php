@@ -3,7 +3,7 @@
 @section('title', 'Old Gold Rate Calculator & Exchange - RC Jewellery')
 
 @section('content')
-<div class="py-10 sm:py-14 bg-[#FAF7F2] min-h-screen text-[#003829]" x-data="oldGoldCalculator({{ $rate24kBuying }}, @js(old('customer_name', auth()->user()->name ?? '')), @js(old('customer_mobile', '')), @js(old('item_description', '')))">
+<div class="py-10 sm:py-14 bg-[#FAF7F2] min-h-screen text-[#003829]" x-data="oldGoldCalculator({{ $rate24kBuying }}, {{ (float) ($meltingLossPercent ?? 1.0) }}, @js(old('customer_name', auth()->user()->name ?? '')), @js(old('customer_mobile', '')), @js(old('item_description', '')))">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
         <!-- Compact Header -->
@@ -226,6 +226,10 @@
                             <span class="font-semibold text-[#003829]" x-text="netMeltingWeight.toFixed(2) + ' g'"></span>
                         </div>
                         <div class="flex justify-between text-[#4a5f54]">
+                            <span>Melting Loss ({{ number_format((float) ($meltingLossPercent ?? 1.0), 1) }}%):</span>
+                            <span class="font-semibold text-[#8E6D36]" x-text="'- ' + meltingLossGrams.toFixed(3) + ' g'"></span>
+                        </div>
+                        <div class="flex justify-between text-[#4a5f54]">
                             <span>Old Gold Rate:</span>
                             <span class="font-mono font-semibold text-[#003829]">₹{{ number_format($rate24kBuying) }}/g</span>
                         </div>
@@ -248,7 +252,7 @@
 </div>
 
 <script>
-function oldGoldCalculator(buyingRate24k, initialName = '', initialMobile = '', initialItem = '') {
+function oldGoldCalculator(buyingRate24k, meltingLossPct = 1.0, initialName = '', initialMobile = '', initialItem = '') {
     const urlParams = new URLSearchParams(window.location.search);
     const initialGross = parseFloat(urlParams.get('gross_weight')) || 10.0;
     const initialDed = parseFloat(urlParams.get('deduction_weight')) || 0.0;
@@ -259,13 +263,14 @@ function oldGoldCalculator(buyingRate24k, initialName = '', initialMobile = '', 
         grossWeight: initialGross,
         deductionWeight: initialDed,
         touchPurity: initialTouch,
-        meltingLoss: 1.0,
+        meltingLoss: parseFloat(meltingLossPct) || 0,
         customerName: initialName,
         customerMobile: initialMobile,
         itemDescription: initialItem,
         exchangeType: 'exchange_jewellery',
 
         netMeltingWeight: 10.0,
+        meltingLossGrams: 0.0,
         fineGoldGrams: 9.068,
         exchangeValue: 0,
 
@@ -292,6 +297,7 @@ function oldGoldCalculator(buyingRate24k, initialName = '', initialMobile = '', 
 
             this.netMeltingWeight = net;
             const pureBeforeLoss = net * (touch / 100);
+            this.meltingLossGrams = pureBeforeLoss * (lossPct / 100);
             const fineGold = pureBeforeLoss * (1 - (lossPct / 100));
             this.fineGoldGrams = Math.max(0, fineGold);
 

@@ -194,10 +194,11 @@ class JewelleryPriceCalculator
         float $grossWeight,
         float $deductionWeight = 0.000,
         float $touchPurity = 91.60,
-        float $meltingLossPercent = 1.00,
+        ?float $meltingLossPercent = null,
         ?float $customBuyingRate24k = null
     ): array {
         $buyingRate24k = $customBuyingRate24k ?? MetalRate::getOldGoldBuyingRate24k();
+        $meltingLossPercent = $meltingLossPercent ?? (float) Setting::get('old_gold_melting_loss_percent', '1.0');
         
         $netMeltingWeight = max(0.001, round($grossWeight - $deductionWeight, 3));
         

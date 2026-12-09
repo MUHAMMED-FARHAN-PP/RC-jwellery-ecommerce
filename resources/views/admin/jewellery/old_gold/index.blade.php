@@ -52,7 +52,7 @@
 
             <form action="{{ route('admin.old_gold.rate') }}" method="POST" class="space-y-3 pt-1">
                 @csrf
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-stone-200 mb-1">Buying Rate (₹ / gram)</label>
                         <input type="number" step="1" min="1" name="old_gold_buying_rate" value="{{ $buyingRate24k }}" required class="w-full px-3.5 py-2.5 rounded-xl bg-white text-stone-900 font-bold text-sm focus:ring-2 focus:ring-gold-400 focus:outline-none">
@@ -60,6 +60,10 @@
                     <div>
                         <label class="block text-[11px] font-semibold text-emerald-200 mb-1">Selling Rate (₹ / gram)</label>
                         <input type="number" step="1" min="1" name="old_gold_selling_rate" value="{{ $sellingRate24k }}" required class="w-full px-3.5 py-2.5 rounded-xl bg-white text-stone-900 font-bold text-sm focus:ring-2 focus:ring-emerald-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-amber-200 mb-1">Melting Loss Weight (%)</label>
+                        <input type="number" step="0.1" min="0" max="20" name="old_gold_melting_loss_percent" value="{{ $meltingLossPercent ?? 1.0 }}" required class="w-full px-3.5 py-2.5 rounded-xl bg-white text-stone-900 font-bold text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none">
                     </div>
                 </div>
                 <div class="flex justify-end">

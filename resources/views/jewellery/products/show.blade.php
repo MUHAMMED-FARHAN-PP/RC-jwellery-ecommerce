@@ -203,11 +203,16 @@
                              exchangeWeight: 4.0,
                              exchangeDeduction: 0.0,
                              oldGoldRate: {{ (float) \App\Models\MetalRate::getOldGoldBuyingRate24k() }},
+                             meltingLossPercent: {{ (float) \App\Models\Setting::get('old_gold_melting_loss_percent', '1.0') }},
                              productPrice: {{ (float) $priceBreakdown['final_price'] }},
+                             get meltingLossGrams() {
+                                 const net = Math.max(0, (parseFloat(this.exchangeWeight) || 0) - (parseFloat(this.exchangeDeduction) || 0));
+                                 return net * ((parseFloat(this.exchangeTouch) || 0) / 100) * (this.meltingLossPercent / 100);
+                             },
                              get exchangeCredit() {
                                  if (!this.exchangeOldGold) return 0;
                                  const net = Math.max(0, (parseFloat(this.exchangeWeight) || 0) - (parseFloat(this.exchangeDeduction) || 0));
-                                 const fine = net * ((parseFloat(this.exchangeTouch) || 0) / 100) * 0.99;
+                                 const fine = net * ((parseFloat(this.exchangeTouch) || 0) / 100) * ((100 - this.meltingLossPercent) / 100);
                                  return Math.round(fine * this.oldGoldRate);
                              },
                              get balanceAmount() {
@@ -261,6 +266,10 @@
                                     <div class="flex justify-between text-[#556960]">
                                         <span>Product Total:</span>
                                         <span class="font-semibold text-[#00281e]" x-text="'₹' + Math.round(productPrice).toLocaleString('en-IN')"></span>
+                                    </div>
+                                    <div class="flex justify-between text-[#556960]">
+                                        <span>Melting Loss (<span x-text="meltingLossPercent.toFixed(1)"></span>%):</span>
+                                        <span class="font-semibold text-amber-700" x-text="'- ' + meltingLossGrams.toFixed(3) + ' g'"></span>
                                     </div>
                                     <div class="flex justify-between text-emerald-700 font-semibold">
                                         <span>Old Gold Exchange Value:</span>

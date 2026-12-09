@@ -105,11 +105,16 @@
                          exchangeWeight: {{ (float) ($exchangeState['gross_weight'] ?? 4.0) }},
                          exchangeDeduction: {{ (float) ($exchangeState['deduction_weight'] ?? 0.0) }},
                          oldGoldRate: {{ (float) ($oldGoldBuyingRate24k ?? \App\Models\MetalRate::getOldGoldBuyingRate24k()) }},
+                         meltingLossPercent: {{ (float) \App\Models\Setting::get('old_gold_melting_loss_percent', '1.0') }},
                          baseGrandTotal: {{ (float) $summary['grand_total'] }},
+                         get meltingLossGrams() {
+                             const net = Math.max(0, (parseFloat(this.exchangeWeight) || 0) - (parseFloat(this.exchangeDeduction) || 0));
+                             return net * ((parseFloat(this.exchangeTouch) || 0) / 100) * (this.meltingLossPercent / 100);
+                         },
                          get exchangeCredit() {
                              if (!this.exchangeOldGold) return 0;
                              const net = Math.max(0, (parseFloat(this.exchangeWeight) || 0) - (parseFloat(this.exchangeDeduction) || 0));
-                             const fine = net * ((parseFloat(this.exchangeTouch) || 0) / 100) * 0.99;
+                             const fine = net * ((parseFloat(this.exchangeTouch) || 0) / 100) * ((100 - this.meltingLossPercent) / 100);
                              return Math.round(fine * this.oldGoldRate);
                          },
                          get balanceAmount() {
@@ -181,6 +186,10 @@
                                         <label class="block text-[10px] text-[#556960] mb-0.5">Deduction (g)</label>
                                         <input type="number" step="0.01" min="0" max="500" x-model.number="exchangeDeduction" class="w-full px-2.5 py-1.5 rounded-lg border border-[#D8CEBC] bg-white font-bold text-[#00281e]">
                                     </div>
+                                </div>
+                                <div class="flex justify-between text-[11px] text-[#556960] pt-1">
+                                    <span>Melting Loss (<span x-text="meltingLossPercent.toFixed(1)"></span>%):</span>
+                                    <span class="font-semibold text-amber-700" x-text="'- ' + meltingLossGrams.toFixed(3) + ' g'"></span>
                                 </div>
                             </div>
                         </div>

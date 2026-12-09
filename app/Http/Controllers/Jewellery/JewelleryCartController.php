@@ -364,12 +364,13 @@ class JewelleryCartController extends Controller
                 $exchangeDed = (float) ($validated['exchange_deduction_weight'] ?? 0);
                 $exchangeTouch = (float) ($validated['exchange_touch_purity'] ?? 91.6);
                 $exchangeRate24k = MetalRate::getOldGoldBuyingRate24k();
+                $meltingLossPercent = (float) Setting::get('old_gold_melting_loss_percent', '1.0');
 
                 $exchangeCalc = JewelleryPriceCalculator::calculateOldGold(
                     $exchangeGross,
                     $exchangeDed,
                     $exchangeTouch,
-                    1.00,
+                    $meltingLossPercent,
                     $exchangeRate24k
                 );
                 $exchangeCredit = (float) $exchangeCalc['exchange_value'];
