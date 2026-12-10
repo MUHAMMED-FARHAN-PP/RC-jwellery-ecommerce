@@ -104,4 +104,47 @@ class NearestShopController extends Controller
 
         return redirect()->back()->with('success', "Selected nearest partner: {$collab->shop_name} ({$collab->area?->name}).");
     }
+
+    /**
+     * Store customer GPS coordinates in session and return nearest recommended shop within radius.
+     */
+    public function setCustomerLocation(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'lat' => 'required|numeric|between:-90,90',
+            'lng' => 'required|numeric|between:-180,180',
+        ]);
+
+        $lat = (float) $validated['lat'];
+        $lng = (float) $validated['lng'];
+
+        $nearest = KeralaArea::findNearestCollaborators($lat, $lng);
+        $recommended = $nearest->firstWhere('within_radius', true) ?? $nearest->first();
+
+        session([
+            'user_lat' => $lat,
+            'user_lng' => $lng,
+            'location_prompted' => true,
+        ]);
+
+        if ($recommended && $recommended->within_radius) {
+            session([
+                'selected_collaborator_id' => $recommended->id,
+                'selected_area_id' => $recommended->area_id,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'recommended_shop' => $recommended ? [
+                'id' => $recommended->id,
+                'shop_name' => $recommended->shop_name,
+                'area_name' => $recommended->area?->name,
+                'district' => $recommended->area?->district,
+                'distance_km' => $recommended->distance_km,
+                'within_radius' => $recommended->within_radius,
+                'service_radius_km' => $recommended->service_radius_km,
+            ] : null,
+        ]);
+    }
 }

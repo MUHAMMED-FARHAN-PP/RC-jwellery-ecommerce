@@ -16,7 +16,23 @@ class JewelleryProductController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = JewelleryItem::query()->where('is_available', true)->with('category');
+        $query = JewelleryItem::query()->where('is_available', true)->with(['category', 'collaborator.area']);
+
+        // Filter by Nearest / Selected Collaborator Shop
+        $activeCollaborator = null;
+        if ($request->input('shop_scope') === 'all') {
+            session()->forget('selected_collaborator_id');
+        } elseif ($request->filled('collaborator_id')) {
+            $activeCollaborator = \App\Models\Collaborator::with('area')->find($request->input('collaborator_id'));
+            if ($activeCollaborator) {
+                $query->where('collaborator_id', $activeCollaborator->id);
+            }
+        } elseif (session('selected_collaborator_id')) {
+            $activeCollaborator = \App\Models\Collaborator::with('area')->find(session('selected_collaborator_id'));
+            if ($activeCollaborator) {
+                $query->where('collaborator_id', $activeCollaborator->id);
+            }
+        }
 
         // Filter by Category
         if ($request->filled('category')) {
@@ -85,7 +101,8 @@ class JewelleryProductController extends Controller
             'items',
             'categories',
             'currentCategory',
-            'rates'
+            'rates',
+            'activeCollaborator'
         ));
     }
 

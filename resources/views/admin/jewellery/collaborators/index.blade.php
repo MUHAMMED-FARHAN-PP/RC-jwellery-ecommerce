@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Area Collaborators (87 Kerala Areas)')
-@section('page_title', 'Kerala Area Collaborators (1 Partner Per Area)')
+@section('title', 'Area Collaborators (140 Kerala Places)')
+@section('page_title', 'Kerala Area Collaborators (1 Partner Per Place)')
 
 @section('content')
 <div class="space-y-6">
@@ -11,7 +11,7 @@
         <div>
             <h3 class="font-serif font-bold text-xl text-stone-900">Kerala Radius-Based Collaborator Network</h3>
             <p class="text-xs text-stone-500 mt-0.5">
-                87 municipal areas across 14 Kerala districts. Each area supports strictly <strong>one collaborator admin</strong> who can add products using Super Admin's Touch Base pricing.
+                140 places across 14 Kerala districts. Each place supports strictly <strong>one collaborator admin</strong> with their exact shop location and surrounding service radius.
             </p>
         </div>
         <div class="flex items-center gap-2 text-xs">
@@ -46,28 +46,43 @@
             <form action="{{ route('admin.collaborators.store') }}" method="POST" class="space-y-3.5 text-xs"
                   x-data="{
                       selectedDistrict: '',
-                      areasByDistrict: @js($districts->map(fn($list) => $list->map(fn($a) => [
-                          'id' => $a->id,
-                          'name' => $a->name,
-                          'occupied' => $a->collaborator !== null,
-                          'shop' => $a->collaborator?->shop_name,
-                      ])->values()))
+                      shopLat: '{{ old('latitude', '') }}',
+                      shopLng: '{{ old('longitude', '') }}',
+                      areaCoords: @js($areas->mapWithKeys(fn($a) => [$a->id => ['lat' => $a->latitude, 'lng' => $a->longitude]])),
+                      onAreaChange(areaId) {
+                          if (areaId && this.areaCoords[areaId]) {
+                              this.shopLat = this.areaCoords[areaId].lat;
+                              this.shopLng = this.areaCoords[areaId].lng;
+                          }
+                      },
+                      detectShopGps() {
+                          if (!navigator.geolocation) {
+                              alert('Geolocation is not supported by your browser.');
+                              return;
+                          }
+                          navigator.geolocation.getCurrentPosition((pos) => {
+                              this.shopLat = pos.coords.latitude.toFixed(6);
+                              this.shopLng = pos.coords.longitude.toFixed(6);
+                          }, () => {
+                              alert('Could not fetch GPS coordinates. You can enter Latitude & Longitude manually.');
+                          });
+                      }
                   }">
                 @csrf
 
                 <div>
                     <label class="block font-semibold text-stone-700 mb-1">1. Filter District (14 Districts)</label>
                     <select x-model="selectedDistrict" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-[#FAF7F2] text-stone-900 font-semibold">
-                        <option value="">All 14 Kerala Districts (87 Areas)</option>
+                        <option value="">All 14 Kerala Districts (140 Places)</option>
                         @foreach($districts as $distName => $distAreas)
-                            <option value="{{ $distName }}">{{ $distName }} ({{ $distAreas->count() }} areas)</option>
+                            <option value="{{ $distName }}">{{ $distName }} ({{ $distAreas->count() }} places)</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-stone-700 mb-1">2. Select Area (1 Collaborator Per Area) *</label>
-                    <select name="area_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-900 font-semibold">
+                    <label class="block font-semibold text-stone-700 mb-1">2. Select Place (1 Collaborator Per Place) *</label>
+                    <select name="area_id" required @change="onAreaChange($event.target.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-900 font-semibold">
                         <option value="">-- Choose Municipality / Area --</option>
                         @foreach($districts as $distName => $distAreas)
                             <optgroup label="{{ $distName }}" x-show="selectedDistrict === '' || selectedDistrict === '{{ $distName }}'">
@@ -128,6 +143,29 @@
                 <div>
                     <label class="block font-semibold text-stone-700 mb-1">Shop Address</label>
                     <input type="text" name="address" value="{{ old('address') }}" placeholder="Main Road, Town Center" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 bg-[#FAF7F2]">
+                </div>
+
+                <!-- Exact Shop Location Coordinates -->
+                <div class="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-[#003829] text-[11px] uppercase tracking-wider">
+                            <i class="fa-solid fa-location-dot text-gold-600 mr-1"></i> Shop Location (For Radius Matching)
+                        </span>
+                        <button type="button" @click="detectShopGps()" class="px-2.5 py-1 rounded-lg bg-[#003829] hover:bg-[#00563f] text-white font-semibold text-[10px] transition">
+                            <i class="fa-solid fa-location-crosshairs mr-1"></i> Use Shop GPS
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-stone-600 mb-0.5">Shop Latitude</label>
+                            <input type="number" step="0.000001" name="latitude" x-model="shopLat" placeholder="e.g. 10.100400" class="w-full px-3 py-1.5 rounded-lg border border-stone-300 bg-white font-mono text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-stone-600 mb-0.5">Shop Longitude</label>
+                            <input type="number" step="0.000001" name="longitude" x-model="shopLng" placeholder="e.g. 76.357000" class="w-full px-3 py-1.5 rounded-lg border border-stone-300 bg-white font-mono text-xs">
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-stone-500">Auto-filled from selected place; override with exact shop GPS so nearby customers within radius are recommended this shop.</p>
                 </div>
 
                 <button type="submit" class="w-full py-3 rounded-xl bg-[#003829] hover:bg-[#00563f] text-white font-bold text-xs uppercase tracking-wider shadow transition">

@@ -39,6 +39,24 @@
                     </div>
                 @endif
             </div>
+
+            @if(!empty($activeCollaborator))
+                <div class="mt-4 p-3.5 rounded-xl bg-white border border-[#EBE4D8] flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-full bg-[#003829] text-[#C8A464] flex items-center justify-center">
+                            <i class="fa-solid fa-location-dot"></i>
+                        </span>
+                        <div>
+                            <div class="font-bold text-[#003829]">Browsing Nearest Partner Shop: {{ $activeCollaborator->shop_name }}</div>
+                            <div class="text-[11px] text-[#4a5f54]">{{ $activeCollaborator->area?->name }}, {{ $activeCollaborator->area?->district }} • Within {{ number_format($activeCollaborator->service_radius_km, 0) }} km radius</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('jewellery.nearest_shops.index') }}" class="px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#EBE4D8] text-[#003829] font-semibold">Change Shop</a>
+                        <a href="{{ route('jewellery.products.index', ['shop_scope' => 'all']) }}" class="px-3 py-1.5 rounded-lg bg-[#003829] text-white font-semibold">Show All Shops</a>
+                    </div>
+                </div>
+            @endif
         </div>
 
         <!-- Mobile Category & Filter Trigger Bar (Visible < lg) -->

@@ -516,6 +516,24 @@
                 <div class="flex-1 font-semibold">{{ session('error') }}</div>
             </div>
         @endif
+
+        @php
+            $nearestSessionCollab = session('selected_collaborator_id')
+                ? \App\Models\Collaborator::with('area')->find(session('selected_collaborator_id'))
+                : null;
+        @endphp
+        @if($nearestSessionCollab)
+            <div id="nearest-shop-banner" class="mt-2 px-4 py-2.5 rounded-xl bg-white border border-[#EBE4D8] flex flex-wrap items-center justify-between gap-2 text-xs shadow-xs">
+                <div class="flex items-center gap-2 text-[#003829]">
+                    <i class="fa-solid fa-location-dot text-[#A68246]"></i>
+                    <span>Nearest Partner Shop: <strong>{{ $nearestSessionCollab->shop_name }}</strong> ({{ $nearestSessionCollab->area?->name }}, {{ $nearestSessionCollab->area?->district }})</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <a href="{{ route('jewellery.products.index') }}" class="font-bold text-[#00563f] hover:underline">Browse Shop</a>
+                    <a href="{{ route('jewellery.nearest_shops.index') }}" class="text-[#5e7368] hover:text-[#003829]">Change</a>
+                </div>
+            </div>
+        @endif
     </div>
 
     <!-- 4. MAIN CONTENT -->
@@ -695,6 +713,27 @@
                     .catch(() => {
                         // Gracefully keeps server-rendered rates
                     });
+            }
+
+            // Auto-fetch customer location once per session to recommend nearest shop within radius
+            const locationAlreadyChecked = @json((bool) session('location_prompted', false));
+            if (!locationAlreadyChecked && navigator.geolocation && typeof fetch === 'function') {
+                navigator.geolocation.getCurrentPosition(function(pos) {
+                    fetch('{{ route('jewellery.customer_location.set') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            lat: pos.coords.latitude,
+                            lng: pos.coords.longitude
+                        })
+                    }).catch(() => {});
+                }, function() {
+                    // User declined or unavailable; manual selector remains available at /nearest-jewellers
+                }, { timeout: 6000 });
             }
         });
     </script>

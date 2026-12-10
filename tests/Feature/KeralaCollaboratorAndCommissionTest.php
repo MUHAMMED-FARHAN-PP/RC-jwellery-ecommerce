@@ -22,10 +22,10 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
         $this->seed(\Database\Seeders\JewelleryStoreSeeder::class);
     }
 
-    public function test_all_87_kerala_areas_across_14_districts_are_seeded_and_only_one_collaborator_per_area_is_allowed(): void
+    public function test_all_140_kerala_places_across_14_districts_are_seeded_and_only_one_collaborator_per_place_is_allowed(): void
     {
         KeralaArea::ensureSeeded();
-        $this->assertEquals(87, KeralaArea::count());
+        $this->assertEquals(140, KeralaArea::count());
         $this->assertEquals(14, KeralaArea::distinct('district')->count('district'));
 
         $admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
@@ -38,6 +38,8 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
             'area_id' => $aluva->id,
             'shop_name' => 'Aluva Gold Palace',
             'phone' => '9876543210',
+            'latitude' => 10.105000,
+            'longitude' => 76.358000,
             'service_radius_km' => 15,
             'commission_percent' => 2.5,
         ]);
@@ -46,6 +48,8 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
         $this->assertDatabaseHas('collaborators', [
             'area_id' => $aluva->id,
             'shop_name' => 'Aluva Gold Palace',
+            'latitude' => 10.105000,
+            'longitude' => 76.358000,
         ]);
 
         // Second collaborator in the exact same area must be rejected
@@ -153,6 +157,16 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
         $nearestJson->assertStatus(200)
             ->assertJsonPath('collaborators.0.id', $c1->id)
             ->assertJsonPath('collaborators.0.within_radius', true);
+
+        // Customer GPS location fetch recommends nearest within-radius shop and stores it in session
+        $locRes = $this->postJson(route('jewellery.customer_location.set'), [
+            'lat' => $ernakulam->latitude,
+            'lng' => $ernakulam->longitude,
+        ]);
+        $locRes->assertStatus(200)
+            ->assertJsonPath('recommended_shop.id', $c1->id)
+            ->assertJsonPath('recommended_shop.within_radius', true);
+        $this->assertEquals($c1->id, session('selected_collaborator_id'));
 
         // Old gold submission attributed to c1 generates commission
         $ogRes = $this->post(route('jewellery.old_gold.submit'), [

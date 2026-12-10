@@ -15,7 +15,7 @@
                 Find Nearest Partner Jeweller
             </h1>
             <p class="text-[#4a5f54] text-xs sm:text-sm mt-2">
-                Use your GPS location or select any of the 87 Kerala municipal areas across 14 districts to find the nearest collaborator jeweller within service radius.
+                Use your GPS location or select any of the 140 Kerala places across 14 districts to find the nearest collaborator jeweller within service radius.
             </p>
         </div>
 
@@ -23,7 +23,7 @@
         <div class="bg-white rounded-2xl p-6 border border-[#EBE4D8] shadow-sm">
             <form method="GET" action="{{ route('jewellery.nearest_shops.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end text-xs">
                 <div class="md:col-span-5">
-                    <label class="block font-bold text-[#003829] mb-1.5">Select Your Kerala Area (87 Municipalities)</label>
+                    <label class="block font-bold text-[#003829] mb-1.5">Select Your Kerala Place (140 Constituencies)</label>
                     <select name="area_id" class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#003829] font-semibold">
                         <option value="">-- Choose Your Town / Municipality --</option>
                         @foreach($districts as $distName => $distAreas)
