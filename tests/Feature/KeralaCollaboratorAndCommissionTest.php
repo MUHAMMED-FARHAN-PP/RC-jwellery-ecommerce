@@ -216,4 +216,72 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
         // Admin/Collaborator viewing storefront does NOT see nearest-shop banner
         $this->actingAs($admin)->get(route('jewellery.home'))->assertDontSee('id="nearest-shop-banner"', false);
     }
+
+    public function test_customer_enquiry_routes_to_nearest_shop_whatsapp_and_collaborator_inquiries_list(): void
+    {
+        KeralaArea::ensureSeeded();
+        \App\Models\Setting::set('whatsapp_number', '919999900000'); // Super Admin number
+
+        $aluva = KeralaArea::where('name', 'Aluva')->firstOrFail();
+        $kannur = KeralaArea::where('name', 'Kannur')->firstOrFail();
+
+        $uAluva = User::factory()->create(['role' => 'collaborator', 'is_active' => true]);
+        $cAluva = Collaborator::create([
+            'user_id' => $uAluva->id,
+            'area_id' => $aluva->id,
+            'shop_name' => 'Aluva Nearest Jewels',
+            'phone' => '9895111222',
+            'whatsapp_number' => '919895111222',
+            'latitude' => $aluva->latitude,
+            'longitude' => $aluva->longitude,
+            'service_radius_km' => 15,
+            'commission_percent' => 2.5,
+            'is_active' => true,
+        ]);
+
+        $uKannur = User::factory()->create(['role' => 'collaborator', 'is_active' => true]);
+        Collaborator::create([
+            'user_id' => $uKannur->id,
+            'area_id' => $kannur->id,
+            'shop_name' => 'Kannur Far Jewels',
+            'phone' => '9895333444',
+            'whatsapp_number' => '919895333444',
+            'latitude' => $kannur->latitude,
+            'longitude' => $kannur->longitude,
+            'service_radius_km' => 15,
+            'commission_percent' => 2.5,
+            'is_active' => true,
+        ]);
+
+        // Customer near Aluva submits an enquiry with live GPS coordinates
+        $inqRes = $this->post(route('jewellery.inquiry.store'), [
+            'name' => 'Anjali Menon',
+            'phone' => '9847009988',
+            'inquiry_type' => 'product_inquiry',
+            'preferred_purity' => '22K',
+            'message' => 'Need 22K necklace details',
+            'lat' => $aluva->latitude,
+            'lng' => $aluva->longitude,
+        ]);
+
+        $inqRes->assertRedirect();
+        $targetLocation = $inqRes->headers->get('Location');
+        $this->assertStringContainsString('https://wa.me/919895111222', (string) $targetLocation);
+        $this->assertStringNotContainsString('919999900000', (string) $targetLocation);
+
+        $this->assertDatabaseHas('jewellery_inquiries', [
+            'name' => 'Anjali Menon',
+            'collaborator_id' => $cAluva->id,
+        ]);
+
+        // Aluva collaborator sees the enquiry in their /admin/inquiries
+        $this->actingAs($uAluva)->get(route('admin.inquiries.index'))
+            ->assertStatus(200)
+            ->assertSee('Anjali Menon');
+
+        // Kannur collaborator does NOT see Aluva's customer enquiry
+        $this->actingAs($uKannur)->get(route('admin.inquiries.index'))
+            ->assertStatus(200)
+            ->assertDontSee('Anjali Menon');
+    }
 }

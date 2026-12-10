@@ -12,6 +12,7 @@ class JewelleryInquiry extends Model
 
     protected $fillable = [
         'jewellery_item_id',
+        'collaborator_id',
         'name',
         'phone',
         'email',
@@ -33,5 +34,10 @@ class JewelleryInquiry extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(JewelleryItem::class, 'jewellery_item_id');
+    }
+
+    public function collaborator(): BelongsTo
+    {
+        return $this->belongsTo(Collaborator::class, 'collaborator_id');
     }
 }

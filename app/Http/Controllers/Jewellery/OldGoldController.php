@@ -73,8 +73,16 @@ class OldGoldController extends Controller
 
         $calc = JewelleryPriceCalculator::calculateOldGold($gross, $deduction, $touch, $meltingLoss);
 
+        $lat = $request->filled('lat') ? (float) $request->input('lat') : null;
+        $lng = $request->filled('lng') ? (float) $request->input('lng') : null;
+        $resolvedCollab = \App\Services\WhatsAppNotificationService::resolveNearestCollaborator(
+            $request->filled('collaborator_id') ? (int) $request->input('collaborator_id') : null,
+            $lat,
+            $lng
+        );
+
         $eval = OldGoldEvaluation::create([
-            'collaborator_id' => $request->input('collaborator_id') ?: session('selected_collaborator_id'),
+            'collaborator_id' => $resolvedCollab?->id,
             'evaluation_number' => 'OG-' . date('Ymd') . '-' . strtoupper(Str::random(4)),
             'customer_name' => $validated['customer_name'],
             'customer_mobile' => $validated['customer_mobile'],

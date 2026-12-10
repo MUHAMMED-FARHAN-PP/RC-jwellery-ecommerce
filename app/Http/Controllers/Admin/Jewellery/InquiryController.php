@@ -15,7 +15,13 @@ class InquiryController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = JewelleryInquiry::with('item')->latest();
+        $query = JewelleryInquiry::with(['item', 'collaborator.area'])->latest();
+
+        $user = auth()->user();
+        if ($user && $user->isCollaborator()) {
+            $collabId = $user->collaboratorProfile?->id ?? 0;
+            $query->where('collaborator_id', $collabId);
+        }
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
@@ -31,6 +37,11 @@ class InquiryController extends Controller
      */
     public function update(Request $request, JewelleryInquiry $inquiry): RedirectResponse
     {
+        $user = auth()->user();
+        if ($user && $user->isCollaborator() && $inquiry->collaborator_id !== $user->collaboratorProfile?->id) {
+            abort(403, 'You can only manage inquiries for your own shop.');
+        }
+
         $validated = $request->validate([
             'status' => 'required|in:new,in_progress,responded,closed',
             'admin_notes' => 'nullable|string|max:1000',

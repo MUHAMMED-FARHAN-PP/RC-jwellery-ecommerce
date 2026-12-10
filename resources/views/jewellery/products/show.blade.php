@@ -324,7 +324,7 @@
                             @php
                                 $waMsg = "Hello RC Jewellery! I am interested in purchasing:\nItem: {$item->name}\nSKU: {$item->sku}\nPurity: {$item->purity}\nNet Weight: {$item->net_gold_weight}g\nToday's Calculated Price: {$priceBreakdown['formatted_final_price']}\nPlease guide me on availability.";
                             @endphp
-                            <a href="https://wa.me/{{ \App\Models\Setting::get('whatsapp_number', '919876543210') }}?text={{ urlencode($waMsg) }}" target="_blank"
+                            <a href="https://wa.me/{{ \App\Services\WhatsAppNotificationService::resolveTargetNumber($item->collaborator_id) }}?text={{ urlencode($waMsg) }}" target="_blank"
                                class="flex-1 py-3 px-4 bg-[#00563f] hover:bg-[#004734] text-white font-semibold rounded-2xl text-xs flex items-center justify-center gap-2 transition-colors shadow">
                                 <i class="fa-brands fa-whatsapp text-emerald-300 text-base"></i>
                                 <span>Inquire on WhatsApp with Quote</span>

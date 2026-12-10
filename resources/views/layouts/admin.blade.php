@@ -164,6 +164,12 @@
                 <span>Customer Orders</span>
             </a>
 
+            <!-- 8. Customer Inquiries -->
+            <a href="{{ route('admin.inquiries.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.inquiries.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
+                <i class="fa-solid fa-comments w-4 text-center text-teal-400"></i>
+                <span>Inquiries & Quotes</span>
+            </a>
+
             @if(auth()->user()?->isSuperAdmin())
                 <!-- Area Collaborators (1 per Kerala Area) -->
                 <a href="{{ route('admin.collaborators.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.collaborators.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
@@ -175,12 +181,6 @@
                 <a href="{{ route('admin.commissions.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.commissions.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
                     <i class="fa-solid fa-hand-holding-dollar w-4 text-center text-emerald-400"></i>
                     <span>Commissions & Payouts</span>
-                </a>
-
-                <!-- 8. Customer Inquiries -->
-                <a href="{{ route('admin.inquiries.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.inquiries.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
-                    <i class="fa-solid fa-comments w-4 text-center text-teal-400"></i>
-                    <span>Inquiries & Quotes</span>
                 </a>
 
                 <!-- 9. Store Settings -->

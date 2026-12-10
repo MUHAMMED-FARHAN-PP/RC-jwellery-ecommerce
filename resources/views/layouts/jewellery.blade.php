@@ -122,7 +122,7 @@
         $siteName = \App\Models\Setting::get('site_name', 'RC JEWELLERY');
         $siteTagline = \App\Models\Setting::get('site_tagline', 'Exquisite Craftsmanship • Touch-Based Pricing • Gold Investment & Cash Cutting');
         $phone = \App\Models\Setting::get('support_phone', '+91 98765 43210');
-        $whatsapp = \App\Models\Setting::get('whatsapp_number', '919876543210');
+        $whatsapp = \App\Services\WhatsAppNotificationService::resolveTargetNumber();
         
         $rate24k = \App\Models\MetalRate::getRate('gold', '24K');
         $rate22k = \App\Models\MetalRate::getRate('gold', '22K');

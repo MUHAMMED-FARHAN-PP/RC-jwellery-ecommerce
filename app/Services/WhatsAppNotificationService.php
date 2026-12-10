@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Models\CashCuttingBooking;
+use App\Models\Collaborator;
+use App\Models\JewelleryInquiry;
 use App\Models\JewelleryOrder;
+use App\Models\KeralaArea;
 use App\Models\OldGoldEvaluation;
 use App\Models\Setting;
 
@@ -24,6 +27,62 @@ class WhatsAppNotificationService
     public static function adminNumber(): string
     {
         return self::sanitizePhone(Setting::get('whatsapp_number', '919876543210'));
+    }
+
+    /**
+     * Resolve the nearest active Collaborator Shop from explicit ID, live coordinates, or session.
+     */
+    public static function resolveNearestCollaborator(?int $collaboratorId = null, ?float $lat = null, ?float $lng = null): ?Collaborator
+    {
+        if ($collaboratorId) {
+            $collab = Collaborator::where('is_active', true)->find($collaboratorId);
+            if ($collab) {
+                return $collab;
+            }
+        }
+
+        if ($lat !== null && $lng !== null) {
+            $nearest = KeralaArea::findNearestCollaborators($lat, $lng);
+            $match = $nearest->firstWhere('within_radius', true) ?? $nearest->first();
+            if ($match) {
+                return $match;
+            }
+        }
+
+        if (session('selected_collaborator_id')) {
+            $sessionCollab = Collaborator::where('is_active', true)->find(session('selected_collaborator_id'));
+            if ($sessionCollab) {
+                return $sessionCollab;
+            }
+        }
+
+        $sessLat = session('user_lat');
+        $sessLng = session('user_lng');
+        if ($sessLat !== null && $sessLng !== null) {
+            $nearest = KeralaArea::findNearestCollaborators((float) $sessLat, (float) $sessLng);
+            $match = $nearest->firstWhere('within_radius', true) ?? $nearest->first();
+            if ($match) {
+                return $match;
+            }
+        }
+
+        return Collaborator::where('is_active', true)->first();
+    }
+
+    /**
+     * Resolve the WhatsApp number of the nearest Collaborator Shop (never routes customer enquiries to Super Admin when a shop exists).
+     */
+    public static function resolveTargetNumber(?int $collaboratorId = null, ?float $lat = null, ?float $lng = null): string
+    {
+        $collab = self::resolveNearestCollaborator($collaboratorId, $lat, $lng);
+        if ($collab) {
+            $phone = $collab->whatsapp_number ?: $collab->phone;
+            if (!empty($phone)) {
+                return self::sanitizePhone($phone);
+            }
+        }
+
+        return self::adminNumber();
     }
 
     public static function upiPayDeepLink(float $amount, string $refNumber): string
@@ -128,7 +187,7 @@ class WhatsAppNotificationService
         $lines[] = self::DIVIDER;
         $lines[] = '📲 _Please confirm my order and share payment details._';
 
-        return 'https://wa.me/' . self::adminNumber() . '?text=' . rawurlencode(implode("\n", $lines));
+        return 'https://wa.me/' . self::resolveTargetNumber($order->collaborator_id) . '?text=' . rawurlencode(implode("\n", $lines));
     }
 
     /**
@@ -165,7 +224,40 @@ class WhatsAppNotificationService
             '📲 _Please verify & schedule my old gold evaluation._',
         ];
 
-        return 'https://wa.me/' . self::adminNumber() . '?text=' . rawurlencode(implode("\n", $lines));
+        return 'https://wa.me/' . self::resolveTargetNumber($eval->collaborator_id) . '?text=' . rawurlencode(implode("\n", $lines));
+    }
+
+    /**
+     * Customer -> Nearest Collaborator Shop WhatsApp Template for Jewellery Enquiry.
+     */
+    public static function adminInquiryAlertUrl(JewelleryInquiry $inquiry): string
+    {
+        $inquiry->loadMissing(['item', 'collaborator.area']);
+        $shopName = $inquiry->collaborator?->shop_name ?? strtoupper((string) Setting::get('site_name', 'RC JEWELLERY'));
+
+        $lines = [
+            "💎 *{$shopName}* 💎",
+            '_Customer Jewellery Enquiry_',
+            self::DIVIDER,
+            self::formatAlignedBlock([
+                'Customer' => $inquiry->name,
+                'Phone' => $inquiry->phone,
+                'Type' => strtoupper(str_replace('_', ' ', $inquiry->inquiry_type)),
+                'Item' => $inquiry->item?->name ?? 'General Jewellery Enquiry',
+                'Purity' => $inquiry->preferred_purity ?? '22K',
+            ]),
+        ];
+
+        if ($inquiry->message) {
+            $lines[] = '';
+            $lines[] = '📝 *MESSAGE*';
+            $lines[] = $inquiry->message;
+        }
+
+        $lines[] = self::DIVIDER;
+        $lines[] = '📲 _Sent directly to nearest partner shop._';
+
+        return 'https://wa.me/' . self::resolveTargetNumber($inquiry->collaborator_id) . '?text=' . rawurlencode(implode("\n", $lines));
     }
 
     /**

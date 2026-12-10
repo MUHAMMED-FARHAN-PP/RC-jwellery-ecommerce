@@ -107,6 +107,10 @@ Route::prefix('admin')->name('admin.')->middleware(['role:admin,collaborator'])-
     Route::post('/orders/{order}/status', [AdminJewellery\OrderController::class, 'updateStatus'])->name('orders.status');
     Route::post('/orders/{order}/confirm-payment', [AdminJewellery\OrderController::class, 'confirmPayment'])->name('orders.confirm_payment');
 
+    // Customer Inquiries (Scoped to nearest collaborator shop for collaborators)
+    Route::get('/inquiries', [AdminJewellery\InquiryController::class, 'index'])->name('inquiries.index');
+    Route::post('/inquiries/{inquiry}', [AdminJewellery\InquiryController::class, 'update'])->name('inquiries.update');
+
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -141,10 +145,6 @@ Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(functi
 
     // 7. Orders UPI QR (Super Admin Only)
     Route::post('/orders/upi-qr', [AdminJewellery\OrderController::class, 'updateUpiQr'])->name('orders.upi_qr');
-
-    // 8. Customer Inquiries & Quotes
-    Route::get('/inquiries', [AdminJewellery\InquiryController::class, 'index'])->name('inquiries.index');
-    Route::post('/inquiries/{inquiry}', [AdminJewellery\InquiryController::class, 'update'])->name('inquiries.update');
 
     // 9. Store Settings
     Route::get('/settings', [Admin\SettingController::class, 'index'])->name('settings.index');

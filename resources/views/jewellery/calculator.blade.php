@@ -235,7 +235,7 @@
 
                     <!-- Actions -->
                     <div class="mt-4 pt-4 border-t border-[#0a5440] space-y-2.5">
-                        <a :href="'https://wa.me/{{ \App\Models\Setting::get('whatsapp_number', '919876543210') }}?text=' + encodeURIComponent('Hi RC Jewellery, I calculated an estimate on your website for ' + purity + ' Gold, Weight: ' + weight + 'g, Making Charge: ' + makingPercent + '%. Estimated Price: ₹' + formatNumber(totalPrice) + '. Please share available designs.')"
+                        <a :href="'https://wa.me/{{ \App\Services\WhatsAppNotificationService::resolveTargetNumber() }}?text=' + encodeURIComponent('Hi RC Jewellery, I calculated an estimate on your website for ' + purity + ' Gold, Weight: ' + weight + 'g, Making Charge: ' + makingPercent + '%. Estimated Price: ₹' + formatNumber(totalPrice) + '. Please share available designs.')"
                            target="_blank" class="w-full flex items-center justify-center gap-2 py-3 bg-[#002118] hover:bg-[#003829] text-white font-semibold rounded-xl text-xs transition-colors border border-[#0a5440]">
                             <i class="fa-brands fa-whatsapp text-sm text-[#25D366]"></i>
                             <span>Inquire via WhatsApp with Quote</span>
