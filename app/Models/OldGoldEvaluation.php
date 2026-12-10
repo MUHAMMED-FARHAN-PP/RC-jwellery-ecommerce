@@ -10,6 +10,7 @@ class OldGoldEvaluation extends Model
     use HasFactory;
 
     protected $fillable = [
+        'collaborator_id',
         'evaluation_number',
         'customer_name',
         'customer_mobile',
@@ -27,6 +28,11 @@ class OldGoldEvaluation extends Model
         'status',
         'admin_notes',
     ];
+
+    public function collaborator(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Collaborator::class, 'collaborator_id');
+    }
 
     protected function casts(): array
     {

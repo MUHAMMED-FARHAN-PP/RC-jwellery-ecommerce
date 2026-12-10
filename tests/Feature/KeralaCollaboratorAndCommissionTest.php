@@ -1,0 +1,185 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Collaborator;
+use App\Models\CollaboratorCommission;
+use App\Models\JewelleryCategory;
+use App\Models\JewelleryItem;
+use App\Models\KeralaArea;
+use App\Models\MetalRate;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class KeralaCollaboratorAndCommissionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\JewelleryStoreSeeder::class);
+    }
+
+    public function test_all_87_kerala_areas_across_14_districts_are_seeded_and_only_one_collaborator_per_area_is_allowed(): void
+    {
+        KeralaArea::ensureSeeded();
+        $this->assertEquals(87, KeralaArea::count());
+        $this->assertEquals(14, KeralaArea::distinct('district')->count('district'));
+
+        $admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
+        $aluva = KeralaArea::where('name', 'Aluva')->firstOrFail();
+
+        $res1 = $this->actingAs($admin)->post(route('admin.collaborators.store'), [
+            'name' => 'Aluva Partner',
+            'email' => 'aluva@rcjewellery.com',
+            'password' => 'secret123',
+            'area_id' => $aluva->id,
+            'shop_name' => 'Aluva Gold Palace',
+            'phone' => '9876543210',
+            'service_radius_km' => 15,
+            'commission_percent' => 2.5,
+        ]);
+
+        $res1->assertRedirect(route('admin.collaborators.index'));
+        $this->assertDatabaseHas('collaborators', [
+            'area_id' => $aluva->id,
+            'shop_name' => 'Aluva Gold Palace',
+        ]);
+
+        // Second collaborator in the exact same area must be rejected
+        $res2 = $this->actingAs($admin)->post(route('admin.collaborators.store'), [
+            'name' => 'Aluva Duplicate',
+            'email' => 'aluva2@rcjewellery.com',
+            'password' => 'secret123',
+            'area_id' => $aluva->id,
+            'shop_name' => 'Duplicate Shop',
+            'phone' => '9876500000',
+            'service_radius_km' => 15,
+            'commission_percent' => 2.0,
+        ]);
+
+        $res2->assertSessionHasErrors('area_id');
+        $this->assertEquals(1, Collaborator::where('area_id', $aluva->id)->count());
+    }
+
+    public function test_collaborator_can_add_touch_base_product_with_price_locked_to_super_admin_and_cannot_edit_touch_categories(): void
+    {
+        KeralaArea::ensureSeeded();
+        $area = KeralaArea::where('name', 'Kottayam')->firstOrFail();
+        $collabUser = User::factory()->create(['role' => 'collaborator', 'is_active' => true]);
+        $collab = Collaborator::create([
+            'user_id' => $collabUser->id,
+            'area_id' => $area->id,
+            'shop_name' => 'Kottayam Royal Jewels',
+            'phone' => '9847001122',
+            'latitude' => $area->latitude,
+            'longitude' => $area->longitude,
+            'service_radius_km' => 20,
+            'commission_percent' => 3.0,
+            'is_active' => true,
+        ]);
+
+        $itemCat = JewelleryCategory::itemCategories()->firstOrFail();
+        $touchCat = JewelleryCategory::touchCategories()->firstOrFail();
+
+        // Collaborator tries to override making_charge_value to 99%, server locks to Super Admin touch category
+        $storeRes = $this->actingAs($collabUser)->post(route('admin.products.store'), [
+            'jewellery_category_id' => $itemCat->id,
+            'touch_category_id' => $touchCat->id,
+            'name' => 'Collab Touch Necklace',
+            'metal_type' => 'gold',
+            'purity' => '22K',
+            'gross_weight' => 10.0,
+            'stone_weight' => 0.0,
+            'making_charge_type' => 'percentage',
+            'making_charge_value' => 99.0,
+            'gender' => 'women',
+            'stock_quantity' => 3,
+        ]);
+
+        $storeRes->assertRedirect(route('admin.products.index'));
+
+        $created = JewelleryItem::where('name', 'Collab Touch Necklace')->firstOrFail();
+        $this->assertEquals($collab->id, $created->collaborator_id);
+        $this->assertEquals($touchCat->id, $created->touch_category_id);
+        $this->assertEquals((float) $touchCat->making_charge_value, (float) $created->making_charge_value);
+
+        // Collaborator is blocked from Super Admin-only Touch Categories & Commission pages
+        $this->actingAs($collabUser)->get(route('admin.categories.index'))->assertRedirect(route('admin.dashboard'));
+        $this->actingAs($collabUser)->get(route('admin.commissions.index'))->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_nearest_radius_shop_finder_and_super_admin_commission_page(): void
+    {
+        KeralaArea::ensureSeeded();
+        $admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
+        $ernakulam = KeralaArea::where('name', 'Aluva')->firstOrFail();
+        $kannur = KeralaArea::where('name', 'Kannur')->first();
+        if (!$kannur) {
+            $kannur = KeralaArea::where('name', 'Thalassery')->firstOrFail();
+        }
+
+        $u1 = User::factory()->create(['role' => 'collaborator', 'is_active' => true]);
+        $c1 = Collaborator::create([
+            'user_id' => $u1->id,
+            'area_id' => $ernakulam->id,
+            'shop_name' => 'Aluva Partner Jewellers',
+            'phone' => '9895001122',
+            'latitude' => $ernakulam->latitude,
+            'longitude' => $ernakulam->longitude,
+            'service_radius_km' => 15,
+            'commission_percent' => 2.5,
+            'is_active' => true,
+        ]);
+
+        $u2 = User::factory()->create(['role' => 'collaborator', 'is_active' => true]);
+        $c2 = Collaborator::create([
+            'user_id' => $u2->id,
+            'area_id' => $kannur->id,
+            'shop_name' => 'Malabar Partner Jewellers',
+            'phone' => '9895003344',
+            'latitude' => $kannur->latitude,
+            'longitude' => $kannur->longitude,
+            'service_radius_km' => 15,
+            'commission_percent' => 2.5,
+            'is_active' => true,
+        ]);
+
+        // Nearest to Angamaly (near Aluva) should rank Aluva Partner Jewellers first & within radius
+        $angamaly = KeralaArea::where('name', 'Angamaly')->firstOrFail();
+        $nearestJson = $this->getJson(route('jewellery.nearest_shops.index', ['area_id' => $angamaly->id]));
+        $nearestJson->assertStatus(200)
+            ->assertJsonPath('collaborators.0.id', $c1->id)
+            ->assertJsonPath('collaborators.0.within_radius', true);
+
+        // Old gold submission attributed to c1 generates commission
+        $ogRes = $this->post(route('jewellery.old_gold.submit'), [
+            'collaborator_id' => $c1->id,
+            'customer_name' => 'Ramesh Nair',
+            'customer_mobile' => '9847123456',
+            'gross_weight' => 10.0,
+            'stone_wax_deduction' => 0.0,
+            'touch_purity' => 91.6,
+            'exchange_type' => 'exchange_jewellery',
+        ]);
+        $ogRes->assertRedirect();
+
+        $comm = CollaboratorCommission::where('collaborator_id', $c1->id)
+            ->where('transaction_type', 'old_gold_buy')
+            ->first();
+        $this->assertNotNull($comm);
+        $this->assertEquals('pending', $comm->status);
+
+        // Super Admin Commission Page & Mark Paid
+        $this->actingAs($admin)->get(route('admin.commissions.index'))
+            ->assertStatus(200)
+            ->assertSee('Aluva Partner Jewellers')
+            ->assertSee($comm->reference_number);
+
+        $this->actingAs($admin)->post(route('admin.commissions.mark_paid', $comm))
+            ->assertRedirect();
+        $this->assertEquals('paid', $comm->fresh()->status);
+    }
+}

@@ -278,6 +278,7 @@ class JewelleryCartController extends Controller
             $totalMakingCharge = 0.00;
             $totalStoneAmount = 0.00;
             $subtotal = 0.00;
+            $orderCollaboratorId = null;
 
             $order = JewelleryOrder::create([
                 'order_number' => $orderNumber,
@@ -311,6 +312,9 @@ class JewelleryCartController extends Controller
                 $item = JewelleryItem::with('category')->find($id);
                 if (! $item) {
                     continue;
+                }
+                if ($orderCollaboratorId === null && $item->collaborator_id) {
+                    $orderCollaboratorId = $item->collaborator_id;
                 }
 
                 $qty = (int) ($details['quantity'] ?? 1);
@@ -400,6 +404,7 @@ class JewelleryCartController extends Controller
             }
 
             $order->update([
+                'collaborator_id' => $orderCollaboratorId ?? session('selected_collaborator_id'),
                 'gold_total' => $totalGoldAmount,
                 'making_charge_total' => $totalMakingCharge,
                 'stone_total' => $totalStoneAmount,
@@ -408,6 +413,24 @@ class JewelleryCartController extends Controller
                 'grand_total' => $grandTotal,
                 'notes' => $orderNotes ?: null,
             ]);
+
+            if ($order->collaborator_id) {
+                $collab = \App\Models\Collaborator::find($order->collaborator_id);
+                if ($collab) {
+                    $commPct = (float) $collab->commission_percent;
+                    \App\Models\CollaboratorCommission::create([
+                        'collaborator_id' => $collab->id,
+                        'area_id' => $collab->area_id,
+                        'jewellery_order_id' => $order->id,
+                        'transaction_type' => 'jewellery_sale',
+                        'reference_number' => $orderNumber,
+                        'gross_amount' => $grandTotal,
+                        'commission_percent' => $commPct,
+                        'commission_amount' => round(($grandTotal * $commPct) / 100, 2),
+                        'status' => 'pending',
+                    ]);
+                }
+            }
 
             return $order;
         });

@@ -218,6 +218,11 @@
                     <a href="{{ route('jewellery.calculator') }}" class="text-[#5C544B] hover:text-[#003829] transition-colors {{ request()->routeIs('jewellery.calculator') ? 'text-[#003829] font-bold border-b-2 border-[#003829] pb-1' : '' }}">
                         Calculator
                     </a>
+
+                    <!-- Nearest Jewellers -->
+                    <a href="{{ route('jewellery.nearest_shops.index') }}" class="text-[#5C544B] hover:text-[#003829] transition-colors {{ request()->routeIs('jewellery.nearest_shops.*') ? 'text-[#003829] font-bold border-b-2 border-[#003829] pb-1' : '' }}">
+                        Nearest Shops
+                    </a>
                 </nav>
 
                 <!-- Header Actions -->
@@ -421,6 +426,13 @@
                             <span>Touch Price Calculator</span>
                         </a>
 
+                        <a href="{{ route('jewellery.nearest_shops.index') }}" class="group flex items-center gap-3 px-2.5 py-2 rounded-xl transition-all {{ request()->routeIs('jewellery.nearest_shops.*') ? 'bg-[#00563f] text-white font-bold shadow-sm' : 'text-[#004734] hover:bg-[#FAF7F2] hover:translate-x-0.5' }}">
+                            <span class="w-7 h-7 rounded-lg flex items-center justify-center {{ request()->routeIs('jewellery.nearest_shops.*') ? 'bg-white/15 text-gold-300' : 'bg-[#FAF7F2] text-gold-600 border border-[#E8DFD1]' }}">
+                                <i class="fa-solid fa-location-dot text-[11px]"></i>
+                            </span>
+                            <span>Nearest Partner Shops</span>
+                        </a>
+
                         <a href="{{ route('jewellery.cart') }}" class="group flex items-center justify-between px-2.5 py-2 rounded-xl transition-all {{ request()->routeIs('jewellery.cart') ? 'bg-[#00563f] text-white font-bold shadow-sm' : 'text-[#004734] hover:bg-[#FAF7F2] hover:translate-x-0.5' }}">
                             <span class="flex items-center gap-3">
                                 <span class="w-7 h-7 rounded-lg flex items-center justify-center {{ request()->routeIs('jewellery.cart') ? 'bg-white/15 text-gold-300' : 'bg-[#FAF7F2] text-gold-600 border border-[#E8DFD1]' }}">
@@ -433,7 +445,7 @@
                             @endif
                         </a>
 
-                        @if(auth()->check() && auth()->user()->isAdmin())
+                        @if(auth()->check() && auth()->user()->isAdminOrCollaborator())
                             <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-2.5 py-2 rounded-xl text-gold-900 bg-gold-50 hover:bg-gold-100 border border-gold-300 font-bold transition mt-1">
                                 <span class="w-7 h-7 rounded-lg bg-gold-200/70 text-gold-800 flex items-center justify-center">
                                     <i class="fa-solid fa-gauge text-[11px]"></i>

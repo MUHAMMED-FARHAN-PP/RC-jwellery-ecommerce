@@ -50,6 +50,7 @@
                 </div>
             </div>
 
+            @if(auth()->user()?->isSuperAdmin())
             <form action="{{ route('admin.old_gold.rate') }}" method="POST" class="space-y-3 pt-1">
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -72,6 +73,11 @@
                     </button>
                 </div>
             </form>
+            @else
+                <div class="p-3 rounded-xl bg-black/20 border border-white/10 text-[11px] text-stone-200">
+                    Old Gold buying/selling rates and melting loss ({{ number_format((float) ($meltingLossPercent ?? 1.0), 1) }}%) are managed by Super Admin.
+                </div>
+            @endif
         </div>
 
         <!-- 3 Stats Cards (7 cols) -->

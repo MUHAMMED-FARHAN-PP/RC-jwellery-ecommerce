@@ -18,7 +18,13 @@ class ProductController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = JewelleryItem::with(['category', 'touchCategory']);
+        $query = JewelleryItem::with(['category', 'touchCategory', 'collaborator.area']);
+
+        $user = auth()->user();
+        if ($user && $user->isCollaborator()) {
+            $collabId = $user->collaboratorProfile?->id ?? 0;
+            $query->where('collaborator_id', $collabId);
+        }
 
         if ($request->filled('category_id')) {
             $query->where('jewellery_category_id', $request->input('category_id'));
@@ -90,9 +96,12 @@ class ProductController extends Controller
             $request->merge(['stock_quantity' => 5]);
         }
 
+        $user = auth()->user();
+        $isCollaborator = $user && $user->isCollaborator();
+
         $validated = $request->validate([
             'jewellery_category_id' => 'required|exists:jewellery_categories,id',
-            'touch_category_id' => 'nullable|exists:jewellery_categories,id',
+            'touch_category_id' => ($isCollaborator ? 'required' : 'nullable') . '|exists:jewellery_categories,id',
             'touch_value' => 'nullable|numeric|min:50|max:120',
             'name' => 'required|string|max:255',
             'sku' => 'required|string|max:50|unique:jewellery_items,sku',
@@ -130,8 +139,18 @@ class ProductController extends Controller
         $validated['is_featured'] = $request->has('is_featured');
         $validated['is_trending'] = $request->has('is_trending');
 
-        // Automatic Touch Category Resolution
-        if (!empty($validated['touch_category_id'])) {
+        // Automatic Touch Category Resolution (Collaborators are strictly locked to Super Admin Touch Base pricing)
+        if ($isCollaborator) {
+            $collab = $user->collaboratorProfile;
+            if (!$collab) {
+                abort(403, 'Collaborator shop profile not configured.');
+            }
+            $validated['collaborator_id'] = $collab->id;
+            $touchCat = JewelleryCategory::touchCategories()->findOrFail($validated['touch_category_id']);
+            $validated['touch_value'] = $touchCat->touch_value;
+            $validated['making_charge_type'] = $touchCat->making_charge_type;
+            $validated['making_charge_value'] = $touchCat->making_charge_value;
+        } elseif (!empty($validated['touch_category_id'])) {
             $touchCat = JewelleryCategory::find($validated['touch_category_id']);
             if ($touchCat) {
                 if (empty($validated['touch_value'])) {
@@ -185,6 +204,11 @@ class ProductController extends Controller
      */
     public function edit(JewelleryItem $product): View
     {
+        $user = auth()->user();
+        if ($user && $user->isCollaborator() && $product->collaborator_id !== $user->collaboratorProfile?->id) {
+            abort(403, 'You can only edit products belonging to your own shop.');
+        }
+
         $categories = JewelleryCategory::itemCategories()->where('is_active', true)->orderBy('name')->get();
         $touchCategories = JewelleryCategory::touchCategories()->where('is_active', true)->orderBy('sort_order')->get();
         $rates = MetalRate::where('is_active', true)->orderBy('id')->get();
@@ -198,9 +222,15 @@ class ProductController extends Controller
      */
     public function update(Request $request, JewelleryItem $product): RedirectResponse
     {
+        $user = auth()->user();
+        $isCollaborator = $user && $user->isCollaborator();
+        if ($isCollaborator && $product->collaborator_id !== $user->collaboratorProfile?->id) {
+            abort(403, 'You can only update products belonging to your own shop.');
+        }
+
         $validated = $request->validate([
             'jewellery_category_id' => 'required|exists:jewellery_categories,id',
-            'touch_category_id' => 'nullable|exists:jewellery_categories,id',
+            'touch_category_id' => ($isCollaborator ? 'required' : 'nullable') . '|exists:jewellery_categories,id',
             'touch_value' => 'nullable|numeric|min:50|max:120',
             'name' => 'required|string|max:255',
             'sku' => 'required|string|max:50|unique:jewellery_items,sku,' . $product->id,
@@ -237,7 +267,12 @@ class ProductController extends Controller
         $validated['is_featured'] = $request->has('is_featured');
         $validated['is_trending'] = $request->has('is_trending');
 
-        if (!empty($validated['touch_category_id'])) {
+        if ($isCollaborator) {
+            $touchCat = JewelleryCategory::touchCategories()->findOrFail($validated['touch_category_id']);
+            $validated['touch_value'] = $touchCat->touch_value;
+            $validated['making_charge_type'] = $touchCat->making_charge_type;
+            $validated['making_charge_value'] = $touchCat->making_charge_value;
+        } elseif (!empty($validated['touch_category_id'])) {
             $touchCat = JewelleryCategory::find($validated['touch_category_id']);
             if ($touchCat) {
                 if (empty($validated['touch_value'])) {
@@ -264,6 +299,10 @@ class ProductController extends Controller
      */
     public function destroy(JewelleryItem $product): RedirectResponse
     {
+        $user = auth()->user();
+        if ($user && $user->isCollaborator() && $product->collaborator_id !== $user->collaboratorProfile?->id) {
+            abort(403, 'You can only delete products belonging to your own shop.');
+        }
         $name = $product->name;
         $product->delete();
 

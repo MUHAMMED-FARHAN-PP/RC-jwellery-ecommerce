@@ -53,6 +53,26 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isCollaborator(): bool
+    {
+        return $this->role === 'collaborator';
+    }
+
+    public function isAdminOrCollaborator(): bool
+    {
+        return in_array($this->role, ['admin', 'collaborator'], true);
+    }
+
+    public function collaboratorProfile(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Collaborator::class, 'user_id');
+    }
+
     public function isMentor(): bool
     {
         return $this->role === 'mentor';

@@ -9,6 +9,7 @@ use App\Http\Controllers\Jewellery\JewelleryCartController;
 use App\Http\Controllers\Jewellery\JewelleryHomeController;
 use App\Http\Controllers\Jewellery\JewelleryInquiryController;
 use App\Http\Controllers\Jewellery\JewelleryProductController;
+use App\Http\Controllers\Jewellery\NearestShopController;
 use App\Http\Controllers\Jewellery\OldGoldController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [JewelleryHomeController::class, 'index'])->name('home');
 Route::get('/jewellery', [JewelleryHomeController::class, 'index'])->name('jewellery.home');
 Route::get('/shop', [JewelleryProductController::class, 'index'])->name('jewellery.products.index');
+Route::get('/nearest-jewellers', [NearestShopController::class, 'index'])->name('jewellery.nearest_shops.index');
+Route::post('/nearest-jewellers/select', [NearestShopController::class, 'selectCollaborator'])->name('jewellery.nearest_shops.select');
 Route::get('/category/{slug}', [JewelleryProductController::class, 'category'])->name('jewellery.category.show');
 Route::get('/product/{slug}', [JewelleryProductController::class, 'show'])->name('jewellery.products.show');
 
@@ -84,11 +87,34 @@ Route::middleware('auth')->group(function () {
 });
 
 // ==========================================
-// SUPER ADMIN DASHBOARD & CONTROLS
+// COLLABORATOR & SUPER ADMIN SHARED ROUTES
 // ==========================================
-Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['role:admin,collaborator'])->group(function () {
     Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
+    // Jewellery Products Inventory Manager (Collaborators locked to Super Admin Touch Base pricing)
+    Route::resource('products', AdminJewellery\ProductController::class);
+
+    // Old Gold Exchange Requests (View & Status)
+    Route::get('/old-gold', [AdminJewellery\OldGoldAdminController::class, 'index'])->name('old_gold.index');
+    Route::post('/old-gold/{evaluation}/status', [AdminJewellery\OldGoldAdminController::class, 'updateStatus'])->name('old_gold.status');
+
+    // Orders Management & Invoices
+    Route::get('/orders', [AdminJewellery\OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [AdminJewellery\OrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/status', [AdminJewellery\OrderController::class, 'updateStatus'])->name('orders.status');
+    Route::post('/orders/{order}/confirm-payment', [AdminJewellery\OrderController::class, 'confirmPayment'])->name('orders.confirm_payment');
+
+    // Profile
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+});
+
+// ==========================================
+// SUPER ADMIN ONLY CONTROLS
+// ==========================================
+Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
     // 1. Live Gold & Metal Gram Rates Manager (Manual Rate Changing & Bullion Automation)
     Route::get('/metal-rates', [AdminJewellery\MetalRateController::class, 'index'])->name('metal-rates.index');
     Route::post('/metal-rates/update', [AdminJewellery\MetalRateController::class, 'update'])->name('metal-rates.update');
@@ -96,26 +122,9 @@ Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(functi
     Route::post('/metal-rates/sync-bullion', [AdminJewellery\MetalRateController::class, 'syncBullion'])->name('metal-rates.sync_bullion');
     Route::post('/metal-rates/store-charges', [AdminJewellery\MetalRateController::class, 'updateStoreCharges'])->name('metal-rates.store_charges');
 
-    // 2. Touch Categories with Making Charges Manager
+    // 2. Touch Categories with Making Charges Manager (Only Super Admin decides Touch Base Price)
     Route::post('/categories/touch-mc', [AdminJewellery\CategoryController::class, 'updateTouchMakingCharges'])->name('categories.touch_mc');
     Route::resource('categories', AdminJewellery\CategoryController::class);
-
-    // 3. Jewellery Products Inventory Manager
-    Route::resource('products', AdminJewellery\ProductController::class);
-
-    /*
-    |--------------------------------------------------------------------------
-    | 4. Investment Scheme Management (Aadhaar, Nominee, Bank, Passbook) [PAUSED FOR FUTURE USE]
-    |--------------------------------------------------------------------------
-    | Uncomment these routes whenever you wish to re-enable investment schemes.
-    Route::get('/investment-schemes', [AdminJewellery\InvestmentSchemeAdminController::class, 'index'])->name('schemes.index');
-    Route::get('/investment-schemes/{account}', [AdminJewellery\InvestmentSchemeAdminController::class, 'show'])->name('schemes.show');
-    Route::post('/investment-schemes/{account}/verify-enrollment', [AdminJewellery\InvestmentSchemeAdminController::class, 'verifyEnrollment'])->name('schemes.verify_enrollment');
-    Route::post('/investment-schemes/{account}/reject-enrollment', [AdminJewellery\InvestmentSchemeAdminController::class, 'rejectEnrollment'])->name('schemes.reject_enrollment');
-    Route::post('/investment-schemes/{account}/record-payment', [AdminJewellery\InvestmentSchemeAdminController::class, 'recordPayment'])->name('schemes.record_payment');
-    Route::post('/investment-schemes/installments/{installment}/verify', [AdminJewellery\InvestmentSchemeAdminController::class, 'verifyInstallment'])->name('schemes.verify_installment');
-    Route::post('/investment-schemes/{account}/status', [AdminJewellery\InvestmentSchemeAdminController::class, 'updateStatus'])->name('schemes.status');
-    */
 
     // 5. 24K Cash Cutting Scheme Manager
     Route::get('/cash-cutting', [AdminJewellery\CashCuttingAdminController::class, 'index'])->name('cash_cutting.index');
@@ -125,17 +134,11 @@ Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(functi
     Route::post('/cash-cutting/{booking}/reject-upi', [AdminJewellery\CashCuttingAdminController::class, 'rejectUpiPayment'])->name('cash_cutting.reject_upi');
     Route::post('/cash-cutting/{booking}/status', [AdminJewellery\CashCuttingAdminController::class, 'updateStatus'])->name('cash_cutting.status');
 
-    // 6. Old Gold Rate & Exchange Requests
-    Route::get('/old-gold', [AdminJewellery\OldGoldAdminController::class, 'index'])->name('old_gold.index');
+    // 6. Old Gold Rate & Melting Loss (Super Admin Only)
     Route::post('/old-gold/rate', [AdminJewellery\OldGoldAdminController::class, 'updateRate'])->name('old_gold.rate');
-    Route::post('/old-gold/{evaluation}/status', [AdminJewellery\OldGoldAdminController::class, 'updateStatus'])->name('old_gold.status');
 
-    // 7. Orders Management & Invoices
-    Route::get('/orders', [AdminJewellery\OrderController::class, 'index'])->name('orders.index');
+    // 7. Orders UPI QR (Super Admin Only)
     Route::post('/orders/upi-qr', [AdminJewellery\OrderController::class, 'updateUpiQr'])->name('orders.upi_qr');
-    Route::get('/orders/{order}', [AdminJewellery\OrderController::class, 'show'])->name('orders.show');
-    Route::post('/orders/{order}/status', [AdminJewellery\OrderController::class, 'updateStatus'])->name('orders.status');
-    Route::post('/orders/{order}/confirm-payment', [AdminJewellery\OrderController::class, 'confirmPayment'])->name('orders.confirm_payment');
 
     // 8. Customer Inquiries & Quotes
     Route::get('/inquiries', [AdminJewellery\InquiryController::class, 'index'])->name('inquiries.index');
@@ -145,8 +148,14 @@ Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(functi
     Route::get('/settings', [Admin\SettingController::class, 'index'])->name('settings.index');
     Route::post('/settings', [Admin\SettingController::class, 'update'])->name('settings.update');
 
-    // 10. Admin Profile
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    // 10. Kerala Area Collaborators Manager (1 Collaborator per Area)
+    Route::get('/collaborators', [AdminJewellery\CollaboratorAdminController::class, 'index'])->name('collaborators.index');
+    Route::post('/collaborators', [AdminJewellery\CollaboratorAdminController::class, 'store'])->name('collaborators.store');
+    Route::put('/collaborators/{collaborator}', [AdminJewellery\CollaboratorAdminController::class, 'update'])->name('collaborators.update');
+    Route::post('/collaborators/{collaborator}/toggle-status', [AdminJewellery\CollaboratorAdminController::class, 'toggleStatus'])->name('collaborators.toggle_status');
+
+    // 11. Super Admin Commissions Ledger & Payouts
+    Route::get('/commissions', [AdminJewellery\CommissionAdminController::class, 'index'])->name('commissions.index');
+    Route::post('/commissions/settings', [AdminJewellery\CommissionAdminController::class, 'updateSettings'])->name('commissions.settings');
+    Route::post('/commissions/{commission}/mark-paid', [AdminJewellery\CommissionAdminController::class, 'markPaid'])->name('commissions.mark_paid');
 });

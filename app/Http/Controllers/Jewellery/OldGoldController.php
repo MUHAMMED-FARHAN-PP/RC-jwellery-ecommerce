@@ -74,6 +74,7 @@ class OldGoldController extends Controller
         $calc = JewelleryPriceCalculator::calculateOldGold($gross, $deduction, $touch, $meltingLoss);
 
         $eval = OldGoldEvaluation::create([
+            'collaborator_id' => $request->input('collaborator_id') ?: session('selected_collaborator_id'),
             'evaluation_number' => 'OG-' . date('Ymd') . '-' . strtoupper(Str::random(4)),
             'customer_name' => $validated['customer_name'],
             'customer_mobile' => $validated['customer_mobile'],
@@ -90,6 +91,24 @@ class OldGoldController extends Controller
             'exchange_type' => $validated['exchange_type'],
             'status' => 'estimated',
         ]);
+
+        if ($eval->collaborator_id) {
+            $collab = \App\Models\Collaborator::find($eval->collaborator_id);
+            if ($collab) {
+                $commPct = (float) $collab->commission_percent;
+                \App\Models\CollaboratorCommission::create([
+                    'collaborator_id' => $collab->id,
+                    'area_id' => $collab->area_id,
+                    'old_gold_evaluation_id' => $eval->id,
+                    'transaction_type' => 'old_gold_buy',
+                    'reference_number' => $eval->evaluation_number,
+                    'gross_amount' => $calc['exchange_value'],
+                    'commission_percent' => $commPct,
+                    'commission_amount' => round(($calc['exchange_value'] * $commPct) / 100, 2),
+                    'status' => 'pending',
+                ]);
+            }
+        }
 
         $whatsappUrl = \App\Services\WhatsAppNotificationService::adminOldGoldAlertUrl($eval);
 

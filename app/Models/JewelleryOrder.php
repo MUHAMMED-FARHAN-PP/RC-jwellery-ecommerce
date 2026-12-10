@@ -14,6 +14,7 @@ class JewelleryOrder extends Model
     protected $fillable = [
         'order_number',
         'user_id',
+        'collaborator_id',
         'customer_name',
         'customer_email',
         'customer_phone',
@@ -52,6 +53,11 @@ class JewelleryOrder extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function collaborator(): BelongsTo
+    {
+        return $this->belongsTo(Collaborator::class, 'collaborator_id');
     }
 
     public function items(): HasMany

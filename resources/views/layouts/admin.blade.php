@@ -124,36 +124,33 @@
                 <span>Dashboard Overview</span>
             </a>
 
-            <!-- 1. Metal & Gram Rates -->
-            <a href="{{ route('admin.metal-rates.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.metal-rates.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
-                <i class="fa-solid fa-coins w-4 text-center text-amber-400"></i>
-                <span>Metal & Gram Rates</span>
-            </a>
+            @if(auth()->user()?->isSuperAdmin())
+                <!-- 1. Metal & Gram Rates -->
+                <a href="{{ route('admin.metal-rates.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.metal-rates.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
+                    <i class="fa-solid fa-coins w-4 text-center text-amber-400"></i>
+                    <span>Metal & Gram Rates</span>
+                </a>
 
-            <!-- 2. Touch Categories & Making Charges -->
-            <a href="{{ route('admin.categories.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.categories.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
-                <i class="fa-solid fa-stamp w-4 text-center text-gold-400"></i>
-                <span>Touch 92—105 & Making</span>
-            </a>
+                <!-- 2. Touch Categories & Making Charges (Super Admin Only) -->
+                <a href="{{ route('admin.categories.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.categories.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
+                    <i class="fa-solid fa-stamp w-4 text-center text-gold-400"></i>
+                    <span>Touch 92—105 & Making</span>
+                </a>
+            @endif
 
             <!-- 3. Jewellery Products Inventory -->
             <a href="{{ route('admin.products.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.products.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
                 <i class="fa-solid fa-gem w-4 text-center text-emerald-400"></i>
-                <span>Jewellery Inventory</span>
+                <span>{{ auth()->user()?->isCollaborator() ? 'My Touch-Base Jewellery' : 'Jewellery Inventory' }}</span>
             </a>
 
-            {{-- PAUSED: Investment Schemes Admin Sidebar Link
-            <a href="{{ route('admin.schemes.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.schemes.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
-                <i class="fa-solid fa-id-card w-4 text-center text-purple-400"></i>
-                <span>Investment Schemes (KYC)</span>
-            </a>
-            --}}
-
-            <!-- 5. 24K Cash Cutting Scheme -->
-            <a href="{{ route('admin.cash_cutting.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.cash_cutting.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
-                <i class="fa-solid fa-vault w-4 text-center text-yellow-400"></i>
-                <span>24K Cash Cutting Orders</span>
-            </a>
+            @if(auth()->user()?->isSuperAdmin())
+                <!-- 5. 24K Cash Cutting Scheme -->
+                <a href="{{ route('admin.cash_cutting.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.cash_cutting.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
+                    <i class="fa-solid fa-vault w-4 text-center text-yellow-400"></i>
+                    <span>24K Cash Cutting Orders</span>
+                </a>
+            @endif
 
             <!-- 6. Old Gold Rate & Exchange -->
             <a href="{{ route('admin.old_gold.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.old_gold.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
@@ -167,22 +164,36 @@
                 <span>Customer Orders</span>
             </a>
 
-            <!-- 8. Customer Inquiries -->
-            <a href="{{ route('admin.inquiries.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.inquiries.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
-                <i class="fa-solid fa-comments w-4 text-center text-teal-400"></i>
-                <span>Inquiries & Quotes</span>
-            </a>
+            @if(auth()->user()?->isSuperAdmin())
+                <!-- Area Collaborators (1 per Kerala Area) -->
+                <a href="{{ route('admin.collaborators.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.collaborators.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
+                    <i class="fa-solid fa-store w-4 text-center text-gold-400"></i>
+                    <span>Area Collaborators</span>
+                </a>
 
-            <!-- 9. Store Settings -->
-            <a href="{{ route('admin.settings.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.settings.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
-                <i class="fa-solid fa-sliders w-4 text-center text-stone-400"></i>
-                <span>Store Settings & GST</span>
-            </a>
+                <!-- Super Admin Commissions -->
+                <a href="{{ route('admin.commissions.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.commissions.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
+                    <i class="fa-solid fa-hand-holding-dollar w-4 text-center text-emerald-400"></i>
+                    <span>Commissions & Payouts</span>
+                </a>
+
+                <!-- 8. Customer Inquiries -->
+                <a href="{{ route('admin.inquiries.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.inquiries.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
+                    <i class="fa-solid fa-comments w-4 text-center text-teal-400"></i>
+                    <span>Inquiries & Quotes</span>
+                </a>
+
+                <!-- 9. Store Settings -->
+                <a href="{{ route('admin.settings.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.settings.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
+                    <i class="fa-solid fa-sliders w-4 text-center text-stone-400"></i>
+                    <span>Store Settings & GST</span>
+                </a>
+            @endif
 
             <!-- 10. Admin Profile -->
             <a href="{{ route('admin.profile.edit') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition-colors {{ request()->routeIs('admin.profile.*') ? 'bg-emerald_theme-600 text-white font-bold shadow' : 'hover:bg-emerald_theme-900 text-stone-300' }}">
                 <i class="fa-solid fa-user-pen w-4 text-center text-gold-400"></i>
-                <span>Admin Profile</span>
+                <span>{{ auth()->user()?->isCollaborator() ? 'Shop Profile' : 'Admin Profile' }}</span>
             </a>
         </nav>
 

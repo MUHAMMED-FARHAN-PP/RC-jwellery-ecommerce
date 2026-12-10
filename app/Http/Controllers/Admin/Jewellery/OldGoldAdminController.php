@@ -19,6 +19,12 @@ class OldGoldAdminController extends Controller
     {
         $query = OldGoldEvaluation::latest();
 
+        $user = auth()->user();
+        if ($user && $user->isCollaborator()) {
+            $collabId = $user->collaboratorProfile?->id ?? 0;
+            $query->where('collaborator_id', $collabId);
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         }

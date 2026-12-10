@@ -15,6 +15,7 @@ class JewelleryItem extends Model
     protected $fillable = [
         'jewellery_category_id',
         'touch_category_id',
+        'collaborator_id',
         'name',
         'slug',
         'sku',
@@ -70,6 +71,11 @@ class JewelleryItem extends Model
     public function touchCategory(): BelongsTo
     {
         return $this->belongsTo(JewelleryCategory::class, 'touch_category_id');
+    }
+
+    public function collaborator(): BelongsTo
+    {
+        return $this->belongsTo(Collaborator::class, 'collaborator_id');
     }
 
     public function inquiries(): HasMany

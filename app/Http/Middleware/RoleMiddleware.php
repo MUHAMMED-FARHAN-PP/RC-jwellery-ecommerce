@@ -24,12 +24,12 @@ class RoleMiddleware
 
         if (! in_array($user->role, $roles)) {
             // Redirect to appropriate dashboard based on actual role
-            if ($user->isAdmin()) {
+            if ($user->isAdmin() || $user->isCollaborator()) {
                 return redirect()->route('admin.dashboard')->with('error', 'Unauthorized access.');
             } elseif ($user->isMentor()) {
                 return redirect()->route('mentor.dashboard')->with('error', 'Unauthorized access.');
             } else {
-                return redirect()->route('student.dashboard')->with('error', 'Unauthorized access.');
+                return redirect()->route('jewellery.home')->with('error', 'Unauthorized access.');
             }
         }
 

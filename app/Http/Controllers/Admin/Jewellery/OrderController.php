@@ -18,6 +18,12 @@ class OrderController extends Controller
     {
         $query = JewelleryOrder::with('items.item.category')->latest();
 
+        $user = auth()->user();
+        if ($user && $user->isCollaborator()) {
+            $collabId = $user->collaboratorProfile?->id ?? 0;
+            $query->where('collaborator_id', $collabId);
+        }
+
         if ($request->filled('status')) {
             $query->where('order_status', $request->input('status'));
         }
