@@ -195,5 +195,25 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
         $this->actingAs($admin)->post(route('admin.commissions.mark_paid', $comm))
             ->assertRedirect();
         $this->assertEquals('paid', $comm->fresh()->status);
+
+        // Collaborator / Admin physically inspects and re-edits weight & touch, recalculating payout & commission
+        $eval = \App\Models\OldGoldEvaluation::where('collaborator_id', $c1->id)->firstOrFail();
+        $verifyRes = $this->actingAs($u1)->post(route('admin.old_gold.verify_buy', $eval), [
+            'gross_weight' => 8.5,
+            'stone_wax_deduction' => 0.5,
+            'touch_purity' => 85.0,
+            'exchange_type' => 'cash_payout',
+            'status' => 'completed',
+            'admin_notes' => 'XRF verified 85%, transferred via NEFT',
+        ]);
+        $verifyRes->assertRedirect();
+        $eval->refresh();
+        $this->assertEquals(8.5, (float) $eval->gross_weight);
+        $this->assertEquals(85.0, (float) $eval->touch_purity);
+        $this->assertEquals('completed', $eval->status);
+        $this->assertEquals((float) $eval->total_exchange_value, (float) $comm->fresh()->gross_amount);
+
+        // Admin/Collaborator viewing storefront does NOT see nearest-shop banner
+        $this->actingAs($admin)->get(route('jewellery.home'))->assertDontSee('id="nearest-shop-banner"', false);
     }
 }

@@ -518,7 +518,8 @@
         @endif
 
         @php
-            $nearestSessionCollab = session('selected_collaborator_id')
+            $isStoreCustomerView = !auth()->check() || !auth()->user()->isAdminOrCollaborator();
+            $nearestSessionCollab = ($isStoreCustomerView && session('selected_collaborator_id'))
                 ? \App\Models\Collaborator::with('area')->find(session('selected_collaborator_id'))
                 : null;
         @endphp
@@ -715,9 +716,10 @@
                     });
             }
 
-            // Auto-fetch customer location once per session to recommend nearest shop within radius
+            // Auto-fetch customer location once per session to recommend nearest shop within radius (customers only)
+            const isCustomerView = @json(!auth()->check() || !auth()->user()->isAdminOrCollaborator());
             const locationAlreadyChecked = @json((bool) session('location_prompted', false));
-            if (!locationAlreadyChecked && navigator.geolocation && typeof fetch === 'function') {
+            if (isCustomerView && !locationAlreadyChecked && navigator.geolocation && typeof fetch === 'function') {
                 navigator.geolocation.getCurrentPosition(function(pos) {
                     fetch('{{ route('jewellery.customer_location.set') }}', {
                         method: 'POST',

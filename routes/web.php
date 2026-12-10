@@ -96,8 +96,9 @@ Route::prefix('admin')->name('admin.')->middleware(['role:admin,collaborator'])-
     // Jewellery Products Inventory Manager (Collaborators locked to Super Admin Touch Base pricing)
     Route::resource('products', AdminJewellery\ProductController::class);
 
-    // Old Gold Exchange Requests (View & Status)
+    // Old Gold Exchange Requests (View, Physical Checkup Re-Edit & Buy/Exchange, Status)
     Route::get('/old-gold', [AdminJewellery\OldGoldAdminController::class, 'index'])->name('old_gold.index');
+    Route::post('/old-gold/{evaluation}/verify-buy', [AdminJewellery\OldGoldAdminController::class, 'verifyAndBuy'])->name('old_gold.verify_buy');
     Route::post('/old-gold/{evaluation}/status', [AdminJewellery\OldGoldAdminController::class, 'updateStatus'])->name('old_gold.status');
 
     // Orders Management & Invoices

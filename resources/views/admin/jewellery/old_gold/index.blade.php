@@ -4,7 +4,45 @@
 @section('page_title', 'Old Gold Exchange Desk Management')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6"
+     x-data="{
+         inspectOpen: false,
+         buyingRate: {{ (float) $buyingRate24k }},
+         meltingLossPct: {{ (float) ($meltingLossPercent ?? 1.0) }},
+         formAction: '',
+         evalNumber: '',
+         customerName: '',
+         grossWeight: 0,
+         deductionWeight: 0,
+         touchPurity: 91.6,
+         exchangeType: 'exchange_jewellery',
+         status: 'verified_at_store',
+         adminNotes: '',
+         openInspect(ev) {
+             this.formAction = ev.action;
+             this.evalNumber = ev.number;
+             this.customerName = ev.customer;
+             this.grossWeight = parseFloat(ev.gross) || 0;
+             this.deductionWeight = parseFloat(ev.deduction) || 0;
+             this.touchPurity = parseFloat(ev.touch) || 91.6;
+             this.exchangeType = ev.exchange_type || 'exchange_jewellery';
+             this.status = (ev.status === 'estimated') ? 'verified_at_store' : ev.status;
+             this.adminNotes = ev.notes || '';
+             this.inspectOpen = true;
+         },
+         get netWeight() {
+             return Math.max(0, (parseFloat(this.grossWeight) || 0) - (parseFloat(this.deductionWeight) || 0));
+         },
+         get fineGold() {
+             return Math.max(0, this.netWeight * ((parseFloat(this.touchPurity) || 0) / 100) * ((100 - this.meltingLossPct) / 100));
+         },
+         get exchangeVal() {
+             return Math.round(this.fineGold * this.buyingRate);
+         },
+         get cashVal() {
+             return Math.round(this.exchangeVal * 0.98);
+         }
+     }">
 
     <!-- Top Action / Title Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -206,6 +244,21 @@
                             </td>
                             <td class="py-3.5 px-5 text-right">
                                 <div class="inline-flex items-center gap-2">
+                                    <button type="button"
+                                            @click="openInspect(@js([
+                                                'action' => route('admin.old_gold.verify_buy', $ev->id),
+                                                'number' => $ev->evaluation_number,
+                                                'customer' => $ev->customer_name,
+                                                'gross' => (float) $ev->gross_weight,
+                                                'deduction' => (float) $ev->stone_wax_deduction,
+                                                'touch' => (float) $ev->touch_purity,
+                                                'exchange_type' => $ev->exchange_type,
+                                                'status' => $ev->status,
+                                                'notes' => $ev->admin_notes,
+                                            ]))"
+                                            class="px-2.5 py-1 rounded-lg bg-[#003829] hover:bg-[#00563f] text-white font-bold text-[10px] inline-flex items-center gap-1 whitespace-nowrap" title="Physical Checkup & Buy / Exchange">
+                                        <i class="fa-solid fa-scale-balanced text-gold-300"></i> Inspect &amp; Buy
+                                    </button>
                                     <a href="{{ \App\Services\WhatsAppNotificationService::customerOldGoldWhatsAppUrl($ev) }}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-[10px] inline-flex items-center gap-1 whitespace-nowrap" title="Message Customer on WhatsApp">
                                         <i class="fa-brands fa-whatsapp"></i> WhatsApp
                                     </a>
@@ -238,6 +291,88 @@
                 {{ $evaluations->links() }}
             </div>
         @endif
+    </div>
+
+    <!-- Physical Checkup, Re-Edit Weight/Touch & Buy/Transfer Modal -->
+    <div x-show="inspectOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" @keydown.escape.window="inspectOpen = false">
+        <div x-show="inspectOpen" x-transition.opacity @click="inspectOpen = false" class="fixed inset-0 bg-black/60 backdrop-blur-sm"></div>
+
+        <div x-show="inspectOpen" x-transition class="relative z-10 w-full max-w-lg bg-white rounded-3xl border border-[#E8DFD1] shadow-2xl overflow-hidden text-xs">
+            <div class="p-5 bg-[#002d21] text-white flex items-center justify-between">
+                <div>
+                    <div class="text-[10px] uppercase tracking-widest text-gold-300 font-bold">Physical Checkup &amp; Settlement</div>
+                    <h4 class="font-serif font-bold text-lg" x-text="'Inspect #' + evalNumber + ' — ' + customerName"></h4>
+                </div>
+                <button type="button" @click="inspectOpen = false" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form :action="formAction" method="POST" class="p-6 space-y-4">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-stone-700 mb-1">Actual Gross Wt (g) *</label>
+                        <input type="number" step="0.01" min="0.01" name="gross_weight" x-model.number="grossWeight" required class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF7F2] font-bold text-stone-900">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-stone-700 mb-1">Stone / Wax Ded (g)</label>
+                        <input type="number" step="0.01" min="0" name="stone_wax_deduction" x-model.number="deductionWeight" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF7F2] font-bold text-stone-900">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-stone-700 mb-1">Actual Touch (%) *</label>
+                        <input type="number" step="0.1" min="40" max="105" name="touch_purity" x-model.number="touchPurity" required class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF7F2] font-bold text-stone-900">
+                    </div>
+                </div>
+
+                <!-- Recalculated Market Value Preview -->
+                <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] space-y-1.5">
+                    <div class="flex justify-between text-stone-600">
+                        <span>Net Weight / Fine Gold (after <span x-text="meltingLossPct"></span>% loss):</span>
+                        <span class="font-bold text-stone-900"><span x-text="netWeight.toFixed(2)"></span>g / <span x-text="fineGold.toFixed(3)"></span>g</span>
+                    </div>
+                    <div class="flex justify-between text-emerald-800 font-bold">
+                        <span>Jewellery Exchange Value (100%):</span>
+                        <span class="font-serif text-base" x-text="'₹' + exchangeVal.toLocaleString('en-IN')"></span>
+                    </div>
+                    <div class="flex justify-between text-amber-800 font-bold">
+                        <span>Money Transfer / Cash Payout:</span>
+                        <span class="font-serif text-base" x-text="'₹' + cashVal.toLocaleString('en-IN')"></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-stone-700 mb-1">Settlement Mode *</label>
+                        <select name="exchange_type" x-model="exchangeType" required class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-semibold">
+                            <option value="exchange_jewellery">Exchange for New Jewellery</option>
+                            <option value="cash_payout">Transfer Money / Cash Payout</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-stone-700 mb-1">Final Status *</label>
+                        <select name="status" x-model="status" required class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-semibold">
+                            <option value="verified_at_store">Verified at Store</option>
+                            <option value="exchanged">Exchanged for Jewellery</option>
+                            <option value="completed">Money Transferred / Bought</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-stone-700 mb-1">Physical Checkup / Transfer Reference Note</label>
+                    <input type="text" name="admin_notes" x-model="adminNotes" placeholder="e.g. XRF Touch 88.5% verified, UPI UTR #123456 transferred" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-[#FAF7F2]">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="inspectOpen = false" class="px-4 py-2.5 rounded-xl bg-stone-100 text-stone-700 font-semibold">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#003829] hover:bg-[#00563f] text-white font-bold uppercase tracking-wider shadow">
+                        Save Checkup &amp; Complete
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
 </div>

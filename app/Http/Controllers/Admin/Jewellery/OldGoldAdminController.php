@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin\Jewellery;
 
 use App\Http\Controllers\Controller;
+use App\Models\Collaborator;
+use App\Models\CollaboratorCommission;
 use App\Models\MetalRate;
 use App\Models\OldGoldEvaluation;
 use App\Models\Setting;
+use App\Services\JewelleryPriceCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -86,6 +89,83 @@ class OldGoldAdminController extends Controller
             : '';
 
         return redirect()->back()->with('success', "Old Gold Buying Rate updated to ₹" . number_format((float) $validated['old_gold_buying_rate']) . "/g{$sellMsg}{$lossMsg}.");
+    }
+
+    /**
+     * Physical checkup & re-edit of customer's registered old gold weight/touch, then buy/transfer or exchange.
+     */
+    public function verifyAndBuy(Request $request, OldGoldEvaluation $evaluation): RedirectResponse
+    {
+        $user = auth()->user();
+        if ($user && $user->isCollaborator()) {
+            $collabId = $user->collaboratorProfile?->id;
+            if (!$collabId || ($evaluation->collaborator_id !== null && $evaluation->collaborator_id !== $collabId)) {
+                abort(403, 'You can only inspect and buy old gold registered for your shop.');
+            }
+        }
+
+        $validated = $request->validate([
+            'gross_weight' => 'required|numeric|min:0.01|max:5000',
+            'stone_wax_deduction' => 'nullable|numeric|min:0|max:2000',
+            'touch_purity' => 'required|numeric|min:40|max:105',
+            'exchange_type' => 'required|in:exchange_jewellery,cash_payout',
+            'status' => 'required|in:verified_at_store,exchanged,completed,cancelled',
+            'admin_notes' => 'nullable|string|max:500',
+        ]);
+
+        $gross = (float) $validated['gross_weight'];
+        $deduction = (float) ($validated['stone_wax_deduction'] ?? 0);
+        $touch = (float) $validated['touch_purity'];
+        $meltingLoss = (float) Setting::get('old_gold_melting_loss_percent', '1.0');
+        $buyingRate = MetalRate::getOldGoldBuyingRate24k();
+
+        $calc = JewelleryPriceCalculator::calculateOldGold($gross, $deduction, $touch, $meltingLoss, $buyingRate);
+
+        $collaboratorId = $evaluation->collaborator_id;
+        if ($user && $user->isCollaborator() && $collaboratorId === null) {
+            $collaboratorId = $user->collaboratorProfile?->id;
+        }
+
+        $evaluation->update([
+            'collaborator_id' => $collaboratorId,
+            'gross_weight' => $gross,
+            'stone_wax_deduction' => $deduction,
+            'net_melting_weight' => $calc['net_melting_weight'],
+            'touch_purity' => $touch,
+            'melting_loss_percent' => $meltingLoss,
+            'fine_gold_grams' => $calc['fine_gold_weight'],
+            'applied_buying_rate' => $buyingRate,
+            'total_exchange_value' => $calc['exchange_value'],
+            'cash_payout_value' => $calc['cash_payout_value'],
+            'exchange_type' => $validated['exchange_type'],
+            'status' => $validated['status'],
+            'admin_notes' => $validated['admin_notes'] ?? $evaluation->admin_notes,
+        ]);
+
+        if ($collaboratorId) {
+            $collab = Collaborator::find($collaboratorId);
+            if ($collab) {
+                $commPct = (float) $collab->commission_percent;
+                $commAmount = round(($calc['exchange_value'] * $commPct) / 100, 2);
+
+                CollaboratorCommission::updateOrCreate(
+                    [
+                        'old_gold_evaluation_id' => $evaluation->id,
+                        'collaborator_id' => $collab->id,
+                    ],
+                    [
+                        'area_id' => $collab->area_id,
+                        'transaction_type' => 'old_gold_buy',
+                        'reference_number' => $evaluation->evaluation_number,
+                        'gross_amount' => $calc['exchange_value'],
+                        'commission_percent' => $commPct,
+                        'commission_amount' => $commAmount,
+                    ]
+                );
+            }
+        }
+
+        return redirect()->back()->with('success', "Physical checkup saved for #{$evaluation->evaluation_number}! Final Exchange Value: {$calc['formatted_exchange_value']} | Money Transfer / Cash: {$calc['formatted_cash_payout_value']}.");
     }
 
     /**
