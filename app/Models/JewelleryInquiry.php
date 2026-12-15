@@ -20,6 +20,7 @@ class JewelleryInquiry extends Model
         'desired_weight',
         'preferred_purity',
         'message',
+        'reference_image',
         'status',
         'admin_notes',
     ];
@@ -39,5 +40,17 @@ class JewelleryInquiry extends Model
     public function collaborator(): BelongsTo
     {
         return $this->belongsTo(Collaborator::class, 'collaborator_id');
+    }
+
+    public function getReferenceImageUrlAttribute(): ?string
+    {
+        if (empty($this->reference_image)) {
+            return null;
+        }
+        if (str_starts_with($this->reference_image, 'http')) {
+            return $this->reference_image;
+        }
+
+        return asset($this->reference_image);
     }
 }

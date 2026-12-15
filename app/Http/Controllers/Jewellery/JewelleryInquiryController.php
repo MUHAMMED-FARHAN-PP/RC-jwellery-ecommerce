@@ -8,11 +8,21 @@ use App\Services\WhatsAppNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class JewelleryInquiryController extends Controller
 {
     /**
-     * Store enquiry from product page or custom order form and route to nearest shop's WhatsApp.
+     * Show Custom Jewellery Design page with preferred reference image upload.
+     */
+    public function create(): View
+    {
+        return view('jewellery.custom_design');
+    }
+
+    /**
+     * Store enquiry from product page or custom order form and route appropriately.
      */
     public function store(Request $request): RedirectResponse|JsonResponse
     {
@@ -28,7 +38,41 @@ class JewelleryInquiryController extends Controller
             'desired_weight' => 'nullable|numeric|min:0.1',
             'preferred_purity' => 'nullable|string|in:24K,22K,18K,14K',
             'message' => 'nullable|string|max:1000',
+            'reference_image' => 'nullable|image|max:5120',
         ]);
+
+        if ($request->hasFile('reference_image')) {
+            $dir = public_path('uploads/custom_inquiries');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $file = $request->file('reference_image');
+            $filename = 'custom_' . time() . '_' . strtolower(Str::random(5)) . '.' . $file->getClientOriginalExtension();
+            $file->move($dir, $filename);
+            $validated['reference_image'] = 'uploads/custom_inquiries/' . $filename;
+        }
+
+        // Custom design requests without a specific shop item go directly to Super Admin
+        if ($validated['inquiry_type'] === 'custom_design' && empty($validated['jewellery_item_id']) && empty($validated['collaborator_id'])) {
+            $validated['collaborator_id'] = null;
+            unset($validated['lat'], $validated['lng']);
+            $inquiry = JewelleryInquiry::create($validated);
+            $whatsappUrl = 'https://wa.me/' . WhatsAppNotificationService::adminNumber() . '?text=' . rawurlencode(
+                "✨ Custom Jewellery Design Request\nCustomer: {$inquiry->name}\nPhone: {$inquiry->phone}\nPurity: " . ($inquiry->preferred_purity ?? '22K') . "\nWeight: " . ($inquiry->desired_weight ? $inquiry->desired_weight . 'g' : 'Flexible') . "\nDetails: " . ($inquiry->message ?? 'Custom design')
+            );
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Your custom design request has been sent to our Master Atelier (Super Admin)!',
+                    'whatsapp_url' => $whatsappUrl,
+                ]);
+            }
+
+            return redirect()->back()
+                ->with('inquiry_whatsapp_url', $whatsappUrl)
+                ->with('success', 'Your custom jewellery design request has been sent to our Super Admin team!');
+        }
 
         $itemCollabId = null;
         if (!empty($validated['jewellery_item_id'])) {

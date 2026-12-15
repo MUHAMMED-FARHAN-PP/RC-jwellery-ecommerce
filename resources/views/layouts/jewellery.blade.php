@@ -223,6 +223,11 @@
                     <a href="{{ route('jewellery.nearest_shops.index') }}" class="text-[#5C544B] hover:text-[#003829] transition-colors {{ request()->routeIs('jewellery.nearest_shops.*') ? 'text-[#003829] font-bold border-b-2 border-[#003829] pb-1' : '' }}">
                         Nearest Shops
                     </a>
+
+                    <!-- Custom Design -->
+                    <a href="{{ route('jewellery.custom_design') }}" class="text-[#5C544B] hover:text-[#003829] transition-colors {{ request()->routeIs('jewellery.custom_design') ? 'text-[#003829] font-bold border-b-2 border-[#003829] pb-1' : '' }}">
+                        Custom Design
+                    </a>
                 </nav>
 
                 <!-- Header Actions -->
@@ -431,6 +436,13 @@
                                 <i class="fa-solid fa-location-dot text-[11px]"></i>
                             </span>
                             <span>Nearest Partner Shops</span>
+                        </a>
+
+                        <a href="{{ route('jewellery.custom_design') }}" class="group flex items-center gap-3 px-2.5 py-2 rounded-xl transition-all {{ request()->routeIs('jewellery.custom_design') ? 'bg-[#00563f] text-white font-bold shadow-sm' : 'text-[#004734] hover:bg-[#FAF7F2] hover:translate-x-0.5' }}">
+                            <span class="w-7 h-7 rounded-lg flex items-center justify-center {{ request()->routeIs('jewellery.custom_design') ? 'bg-white/15 text-gold-300' : 'bg-[#FAF7F2] text-gold-600 border border-[#E8DFD1]' }}">
+                                <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
+                            </span>
+                            <span>Custom Design</span>
                         </a>
 
                         <a href="{{ route('jewellery.cart') }}" class="group flex items-center justify-between px-2.5 py-2 rounded-xl transition-all {{ request()->routeIs('jewellery.cart') ? 'bg-[#00563f] text-white font-bold shadow-sm' : 'text-[#004734] hover:bg-[#FAF7F2] hover:translate-x-0.5' }}">

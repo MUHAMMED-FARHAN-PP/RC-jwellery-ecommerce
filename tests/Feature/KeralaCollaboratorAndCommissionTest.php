@@ -407,4 +407,35 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
             ->assertSee('Meera Nair')
             ->assertSee('Aluva Advance Jewels');
     }
+
+    public function test_custom_jewellery_design_with_image_goes_to_super_admin_inquiries(): void
+    {
+        $admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
+
+        $this->get(route('jewellery.custom_design'))
+            ->assertStatus(200)
+            ->assertSee('Customize Your Jewellery With Your Preferred Image');
+
+        $fakeImage = \Illuminate\Http\UploadedFile::fake()->create('custom_necklace.jpg', 120, 'image/jpeg');
+
+        $res = $this->post(route('jewellery.inquiry.store'), [
+            'inquiry_type' => 'custom_design',
+            'name' => 'Divya Krishnan',
+            'phone' => '9847112233',
+            'preferred_purity' => '22K',
+            'desired_weight' => 24.0,
+            'message' => 'Please craft this antique bridal haram',
+            'reference_image' => $fakeImage,
+        ]);
+        $res->assertRedirect();
+
+        $inquiry = \App\Models\JewelleryInquiry::where('name', 'Divya Krishnan')->firstOrFail();
+        $this->assertNull($inquiry->collaborator_id);
+        $this->assertNotNull($inquiry->reference_image);
+
+        $this->actingAs($admin)->get(route('admin.inquiries.index'))
+            ->assertStatus(200)
+            ->assertSee('Divya Krishnan')
+            ->assertSee('View Design Image');
+    }
 }

@@ -75,6 +75,12 @@
                                             @if($inq->preferred_purity) ({{ $inq->preferred_purity }}) @endif
                                         </div>
                                     @endif
+                                    @if($inq->reference_image_url)
+                                        <a href="{{ $inq->reference_image_url }}" target="_blank" class="inline-flex items-center gap-1.5 mt-1.5 text-[10px] font-bold text-[#00563f] hover:underline">
+                                            <img src="{{ $inq->reference_image_url }}" alt="Reference" class="w-8 h-8 rounded-lg object-cover border border-stone-200">
+                                            <span>View Design Image</span>
+                                        </a>
+                                    @endif
                                 </td>
                                 <td class="py-3.5 max-w-xs">
                                     <p class="text-[11px] text-stone-600 line-clamp-2 italic">"{{ $inq->message }}"</p>

@@ -23,6 +23,7 @@ Route::get('/jewellery', [JewelleryHomeController::class, 'index'])->name('jewel
 Route::get('/shop', [JewelleryProductController::class, 'index'])->name('jewellery.products.index');
 Route::get('/nearest-jewellers', [NearestShopController::class, 'index'])->name('jewellery.nearest_shops.index');
 Route::post('/nearest-jewellers/select', [NearestShopController::class, 'selectCollaborator'])->name('jewellery.nearest_shops.select');
+Route::get('/custom-jewellery', [JewelleryInquiryController::class, 'create'])->name('jewellery.custom_design');
 Route::post('/api/customer-location', [NearestShopController::class, 'setCustomerLocation'])->name('jewellery.customer_location.set');
 Route::get('/category/{slug}', [JewelleryProductController::class, 'category'])->name('jewellery.category.show');
 Route::get('/product/{slug}', [JewelleryProductController::class, 'show'])->name('jewellery.products.show');
