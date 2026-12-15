@@ -43,13 +43,18 @@ class OrderController extends Controller
 
         $orders = $query->paginate(15)->withQueryString();
 
+        $baseCountQuery = JewelleryOrder::query();
+        if ($user && $user->isCollaborator()) {
+            $baseCountQuery->where('collaborator_id', $user->collaboratorProfile?->id ?? 0);
+        }
+
         $counts = [
-            'all' => JewelleryOrder::count(),
-            'pending' => JewelleryOrder::where('order_status', 'pending')->count(),
-            'confirmed' => JewelleryOrder::where('order_status', 'confirmed')->count(),
-            'crafting' => JewelleryOrder::where('order_status', 'crafting')->count(),
-            'dispatched' => JewelleryOrder::where('order_status', 'dispatched')->count(),
-            'delivered' => JewelleryOrder::where('order_status', 'delivered')->count(),
+            'all' => (clone $baseCountQuery)->count(),
+            'pending' => (clone $baseCountQuery)->where('order_status', 'pending')->count(),
+            'confirmed' => (clone $baseCountQuery)->where('order_status', 'confirmed')->count(),
+            'crafting' => (clone $baseCountQuery)->where('order_status', 'crafting')->count(),
+            'dispatched' => (clone $baseCountQuery)->where('order_status', 'dispatched')->count(),
+            'delivered' => (clone $baseCountQuery)->where('order_status', 'delivered')->count(),
         ];
 
         $upiId = Setting::get('upi_id', 'rcjewellery@okhdfcbank');
@@ -63,6 +68,11 @@ class OrderController extends Controller
      */
     public function show(JewelleryOrder $order): View
     {
+        $user = auth()->user();
+        if ($user && $user->isCollaborator() && $order->collaborator_id !== ($user->collaboratorProfile?->id ?? 0)) {
+            abort(403, 'You can only view orders belonging to your own shop.');
+        }
+
         $order->load(['items.item.category', 'user']);
 
         return view('admin.jewellery.orders.show', compact('order'));
@@ -73,6 +83,11 @@ class OrderController extends Controller
      */
     public function updateStatus(Request $request, JewelleryOrder $order): RedirectResponse
     {
+        $user = auth()->user();
+        if ($user && $user->isCollaborator() && $order->collaborator_id !== ($user->collaboratorProfile?->id ?? 0)) {
+            abort(403, 'You can only update orders belonging to your own shop.');
+        }
+
         $validated = $request->validate([
             'order_status' => 'required|in:pending,confirmed,crafting,dispatched,delivered,cancelled',
             'payment_status' => 'nullable|in:pending,paid,verified,failed',
@@ -88,6 +103,11 @@ class OrderController extends Controller
      */
     public function confirmPayment(JewelleryOrder $order): RedirectResponse
     {
+        $user = auth()->user();
+        if ($user && $user->isCollaborator() && $order->collaborator_id !== ($user->collaboratorProfile?->id ?? 0)) {
+            abort(403, 'You can only confirm payment for orders belonging to your own shop.');
+        }
+
         $order->update([
             'payment_status' => 'paid',
             'order_status' => $order->order_status === 'pending' ? 'confirmed' : $order->order_status,

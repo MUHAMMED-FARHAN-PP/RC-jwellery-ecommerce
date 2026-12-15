@@ -37,7 +37,7 @@ class AuthController extends Controller
                 return back()->with('error', 'Your account has been deactivated. Please contact support.');
             }
 
-            if ($user->isAdmin()) {
+            if ($user->isAdminOrCollaborator()) {
                 return redirect()->route('admin.dashboard');
             }
 
@@ -153,7 +153,7 @@ class AuthController extends Controller
 
     protected function redirectBasedOnRole(User $user)
     {
-        if ($user->isAdmin()) {
+        if ($user->isAdminOrCollaborator()) {
             return redirect()->route('admin.dashboard');
         }
 

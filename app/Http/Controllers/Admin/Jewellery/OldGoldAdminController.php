@@ -46,10 +46,15 @@ class OldGoldAdminController extends Controller
         $sellingRate24k = MetalRate::getOldGoldSellingRate24k();
         $meltingLossPercent = (float) Setting::get('old_gold_melting_loss_percent', '1.0');
 
+        $statsBase = OldGoldEvaluation::query();
+        if ($user && $user->isCollaborator()) {
+            $statsBase->where('collaborator_id', $user->collaboratorProfile?->id ?? 0);
+        }
+
         $stats = [
-            'total_evaluations' => OldGoldEvaluation::count(),
-            'total_weight_evaluated' => OldGoldEvaluation::sum('net_melting_weight'),
-            'total_exchange_value' => OldGoldEvaluation::sum('total_exchange_value'),
+            'total_evaluations' => (clone $statsBase)->count(),
+            'total_weight_evaluated' => (clone $statsBase)->sum('net_melting_weight'),
+            'total_exchange_value' => (clone $statsBase)->sum('total_exchange_value'),
         ];
 
         return view('admin.jewellery.old_gold.index', compact('evaluations', 'buyingRate24k', 'sellingRate24k', 'meltingLossPercent', 'stats'));
@@ -173,6 +178,11 @@ class OldGoldAdminController extends Controller
      */
     public function updateStatus(Request $request, OldGoldEvaluation $evaluation): RedirectResponse
     {
+        $user = auth()->user();
+        if ($user && $user->isCollaborator() && $evaluation->collaborator_id !== ($user->collaboratorProfile?->id ?? 0)) {
+            abort(403, 'You can only update old gold evaluations belonging to your own shop.');
+        }
+
         $validated = $request->validate([
             'status' => 'required|in:estimated,verified_at_store,exchanged,completed,cancelled',
             'admin_notes' => 'nullable|string|max:500',

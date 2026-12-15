@@ -26,31 +26,47 @@ class DashboardController extends Controller
         $cashCutRate24k = MetalRate::getCashCuttingRate24k();
         $oldGoldBuyingRate24k = MetalRate::getOldGoldBuyingRate24k();
 
-        $totalProducts = JewelleryItem::count();
+        $user = auth()->user();
+        $isCollaborator = $user && $user->isCollaborator();
+        $collabId = $isCollaborator ? ($user->collaboratorProfile?->id ?? 0) : null;
+
+        $itemsQuery = JewelleryItem::query();
+        $ordersQuery = JewelleryOrder::query();
+        $inquiriesQuery = JewelleryInquiry::query();
+        $oldGoldQuery = OldGoldEvaluation::query();
+
+        if ($isCollaborator) {
+            $itemsQuery->where('collaborator_id', $collabId);
+            $ordersQuery->where('collaborator_id', $collabId);
+            $inquiriesQuery->where('collaborator_id', $collabId);
+            $oldGoldQuery->where('collaborator_id', $collabId);
+        }
+
+        $totalProducts = (clone $itemsQuery)->count();
         $totalCategories = JewelleryCategory::count();
-        $totalOrders = JewelleryOrder::count();
-        $pendingOrders = JewelleryOrder::where('order_status', 'pending')->count();
-        $totalRevenue = JewelleryOrder::where('payment_status', 'paid')->sum('grand_total');
+        $totalOrders = (clone $ordersQuery)->count();
+        $pendingOrders = (clone $ordersQuery)->where('order_status', 'pending')->count();
+        $totalRevenue = (clone $ordersQuery)->where('payment_status', 'paid')->sum('grand_total');
 
         // Scheme, Cash Cutting & Old Gold metrics
-        $totalSchemeAccounts = CustomerInvestmentAccount::count();
-        $activeSchemeAccounts = CustomerInvestmentAccount::where('status', 'active')->count();
-        $totalSchemeDeposited = CustomerInvestmentAccount::sum('total_amount_deposited');
-        $totalCashCuttingBookings = CashCuttingBooking::count();
-        $totalCashCuttingWeight = CashCuttingBooking::sum('gold_weight_grams');
-        $totalOldGoldEvaluations = OldGoldEvaluation::count();
+        $totalSchemeAccounts = $isCollaborator ? 0 : CustomerInvestmentAccount::count();
+        $activeSchemeAccounts = $isCollaborator ? 0 : CustomerInvestmentAccount::where('status', 'active')->count();
+        $totalSchemeDeposited = $isCollaborator ? 0 : CustomerInvestmentAccount::sum('total_amount_deposited');
+        $totalCashCuttingBookings = $isCollaborator ? 0 : CashCuttingBooking::count();
+        $totalCashCuttingWeight = $isCollaborator ? 0 : CashCuttingBooking::sum('gold_weight_grams');
+        $totalOldGoldEvaluations = (clone $oldGoldQuery)->count();
 
         // Total stock gold weight in grams
-        $totalStockGoldGrams = (float) JewelleryItem::where('is_available', true)->sum('net_gold_weight');
+        $totalStockGoldGrams = (float) (clone $itemsQuery)->where('is_available', true)->sum('net_gold_weight');
 
         // Total inventory value at today's live rate
-        $items = JewelleryItem::where('is_available', true)->get();
+        $items = (clone $itemsQuery)->where('is_available', true)->get();
         $totalInventoryValue = $items->sum(function ($item) {
             return $item->calculated_price * max(1, $item->stock_quantity);
         });
 
-        $recentOrders = JewelleryOrder::with('items')->latest()->take(6)->get();
-        $recentInquiries = JewelleryInquiry::with('item')->latest()->take(5)->get();
+        $recentOrders = (clone $ordersQuery)->with('items')->latest()->take(6)->get();
+        $recentInquiries = (clone $inquiriesQuery)->with('item')->latest()->take(5)->get();
         $categories = JewelleryCategory::withCount('items')->orderBy('sort_order')->take(6)->get();
 
         return view('admin.dashboard', compact(

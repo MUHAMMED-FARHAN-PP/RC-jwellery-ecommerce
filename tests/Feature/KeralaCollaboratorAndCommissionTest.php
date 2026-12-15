@@ -283,5 +283,48 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
         $this->actingAs($uKannur)->get(route('admin.inquiries.index'))
             ->assertStatus(200)
             ->assertDontSee('Anjali Menon');
+
+        // Login as Aluva shop user redirects straight to their admin panel (/admin/dashboard)
+        $uAluva->update(['password' => bcrypt('shoppass123')]);
+        $loginRes = $this->post(route('login.submit'), [
+            'email' => $uAluva->email,
+            'password' => 'shoppass123',
+        ]);
+        $loginRes->assertRedirect(route('admin.dashboard'));
+
+        // Create an order for Kannur shop; Aluva shop must NOT see Kannur's order or count on dashboard/orders
+        $kannurCollab = Collaborator::where('user_id', $uKannur->id)->firstOrFail();
+        $kannurOrder = \App\Models\JewelleryOrder::create([
+            'order_number' => 'RCJ-KNR-001',
+            'collaborator_id' => $kannurCollab->id,
+            'customer_name' => 'Kannur Exclusive Buyer',
+            'customer_email' => 'buyer@kannur.com',
+            'customer_phone' => '9847998877',
+            'shipping_address' => 'Main Road',
+            'city' => 'Kannur',
+            'state' => 'Kerala',
+            'pincode' => '670001',
+            'payment_method' => 'cod',
+            'payment_status' => 'pending',
+            'order_status' => 'pending',
+            'gold_total' => 50000,
+            'making_charge_total' => 5000,
+            'stone_total' => 0,
+            'tax_percent' => 3,
+            'tax_total' => 1650,
+            'grand_total' => 56650,
+        ]);
+
+        $this->actingAs($uAluva)->get(route('admin.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Anjali Menon')
+            ->assertDontSee('Kannur Exclusive Buyer');
+
+        $this->actingAs($uAluva)->get(route('admin.orders.index'))
+            ->assertStatus(200)
+            ->assertDontSee('Kannur Exclusive Buyer');
+
+        $this->actingAs($uAluva)->get(route('admin.orders.show', $kannurOrder))
+            ->assertStatus(403);
     }
 }
