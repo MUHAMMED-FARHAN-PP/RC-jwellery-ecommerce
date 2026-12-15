@@ -416,6 +416,7 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Customize Your Jewellery With Your Preferred Image');
 
+        \Illuminate\Support\Facades\Storage::fake('public');
         $fakeImage = \Illuminate\Http\UploadedFile::fake()->create('custom_necklace.jpg', 120, 'image/jpeg');
 
         $res = $this->post(route('jewellery.inquiry.store'), [

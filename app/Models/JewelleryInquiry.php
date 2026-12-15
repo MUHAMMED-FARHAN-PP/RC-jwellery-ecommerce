@@ -50,7 +50,10 @@ class JewelleryInquiry extends Model
         if (str_starts_with($this->reference_image, 'http')) {
             return $this->reference_image;
         }
+        if (str_starts_with($this->reference_image, 'uploads/')) {
+            return asset($this->reference_image);
+        }
 
-        return asset($this->reference_image);
+        return asset('storage/' . $this->reference_image);
     }
 }

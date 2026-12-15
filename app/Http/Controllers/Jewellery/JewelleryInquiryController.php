@@ -42,14 +42,8 @@ class JewelleryInquiryController extends Controller
         ]);
 
         if ($request->hasFile('reference_image')) {
-            $dir = public_path('uploads/custom_inquiries');
-            if (!is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            $file = $request->file('reference_image');
-            $filename = 'custom_' . time() . '_' . strtolower(Str::random(5)) . '.' . $file->getClientOriginalExtension();
-            $file->move($dir, $filename);
-            $validated['reference_image'] = 'uploads/custom_inquiries/' . $filename;
+            $path = $request->file('reference_image')->store('custom_inquiries', 'public');
+            $validated['reference_image'] = $path;
         }
 
         // Custom design requests without a specific shop item go directly to Super Admin
