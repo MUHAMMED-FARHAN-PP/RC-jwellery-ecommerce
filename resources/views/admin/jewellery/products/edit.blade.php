@@ -215,6 +215,7 @@
                             <span class="text-[10px] text-stone-500" x-text="activeMakingLabel"></span>
                         </div>
 
+                        @if(auth()->user()?->isSuperAdmin())
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <label class="flex items-center gap-2 p-3 bg-white rounded-xl border border-stone-200 cursor-pointer hover:border-gold-400 transition-colors">
                                 <input type="radio" name="making_mode" value="inherit" x-model="makingMode" @change="onMakingModeChange()" class="accent-gold-600">
@@ -232,6 +233,12 @@
                                 </div>
                             </label>
                         </div>
+                        @else
+                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
+                            <i class="fa-solid fa-lock text-emerald-700 mr-1"></i>
+                            Making charge &amp; Touch Base pricing are locked to Super Admin's Touch Benchmark Standard.
+                        </div>
+                        @endif
 
                         <!-- Custom Making Charge Inputs -->
                         <div x-show="makingMode === 'custom'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-gold-200">

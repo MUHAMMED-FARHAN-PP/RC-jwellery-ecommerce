@@ -318,7 +318,9 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
         $this->actingAs($uAluva)->get(route('admin.dashboard'))
             ->assertStatus(200)
             ->assertSee('Anjali Menon')
-            ->assertDontSee('Kannur Exclusive Buyer');
+            ->assertDontSee('Kannur Exclusive Buyer')
+            ->assertDontSee("Edit Today's Rates")
+            ->assertDontSee('Update Daily Rates');
 
         $this->actingAs($uAluva)->get(route('admin.orders.index'))
             ->assertStatus(200)

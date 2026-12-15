@@ -13,10 +13,12 @@
                 <span class="text-[10px] font-bold text-gold-300 uppercase tracking-[0.2em]">Active Market Rates</span>
                 <h3 class="font-serif text-xl sm:text-2xl font-bold text-white mt-0.5">Today's Live Gram Rates</h3>
             </div>
+            @if(auth()->user()?->isSuperAdmin())
             <a href="{{ route('admin.metal-rates.index') }}" class="px-4 py-2 bg-gradient-to-r from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-[#001f17] font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all self-start sm:self-auto shadow-md">
                 <i class="fa-solid fa-pen-to-square"></i>
                 <span>Edit Today's Rates</span>
             </a>
+            @endif
         </div>
 
         <div class="relative z-10 grid grid-cols-2 sm:grid-cols-6 gap-3 mt-5 text-center">

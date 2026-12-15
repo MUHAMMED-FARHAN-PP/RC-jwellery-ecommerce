@@ -112,9 +112,11 @@
                 <span class="text-stone-300">22K Today:</span>
                 <span class="text-gold-400 font-bold">₹{{ number_format($rate22k) }}/g</span>
             </div>
+            @if(auth()->user()?->isSuperAdmin())
             <a href="{{ route('admin.metal-rates.index') }}" class="block text-center mt-2 text-[10px] bg-emerald_theme-800 hover:bg-emerald_theme-700 text-gold-300 py-1 rounded-lg font-bold">
                 Update Daily Rates &rarr;
             </a>
+            @endif
         </div>
 
         <!-- Navigation Links -->

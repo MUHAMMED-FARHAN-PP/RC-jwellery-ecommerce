@@ -180,6 +180,7 @@
                             <input type="range" min="80" max="110" step="0.5" x-model.number="touchValue" @input="onSliderTouchChange()" class="w-full h-2 bg-gradient-to-r from-amber-200 via-gold-400 to-emerald-600 rounded-lg appearance-none cursor-pointer accent-emerald-800">
                         </div>
 
+                        @if(auth()->user()?->isSuperAdmin())
                         <!-- Making Charge Mode -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <label class="flex items-center gap-2 p-3 bg-white rounded-xl border border-stone-200 cursor-pointer">
@@ -212,6 +213,12 @@
                                 <input type="number" step="0.01" min="0" name="making_charge_value" x-model.number="customMakingValue" @input="recalculate()" placeholder="12.00" class="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white font-bold text-xs">
                             </div>
                         </div>
+                        @else
+                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
+                            <i class="fa-solid fa-lock text-emerald-700 mr-1"></i>
+                            Making charge &amp; Touch Base pricing are locked to Super Admin's Touch Standard.
+                        </div>
+                        @endif
 
                         <!-- SKU, Gender & Stock -->
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
