@@ -286,7 +286,7 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
 
         // Login as Aluva shop user redirects straight to their admin panel (/admin/dashboard)
         $uAluva->update(['password' => bcrypt('shoppass123')]);
-        $loginRes = $this->post(route('login.submit'), [
+        $loginRes = $this->post('/login', [
             'email' => $uAluva->email,
             'password' => 'shoppass123',
         ]);
