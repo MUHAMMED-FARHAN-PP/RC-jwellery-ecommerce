@@ -329,4 +329,82 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
         $this->actingAs($uAluva)->get(route('admin.orders.show', $kannurOrder))
             ->assertStatus(403);
     }
+
+    public function test_advance_payment_checkout_routes_enquiry_to_item_shop_and_super_admin_sees_all(): void
+    {
+        KeralaArea::ensureSeeded();
+        $admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
+        $aluva = KeralaArea::where('name', 'Aluva')->firstOrFail();
+
+        $shopUser = User::factory()->create(['role' => 'collaborator', 'is_active' => true]);
+        $shop = Collaborator::create([
+            'user_id' => $shopUser->id,
+            'area_id' => $aluva->id,
+            'shop_name' => 'Aluva Advance Jewels',
+            'phone' => '9895777888',
+            'latitude' => $aluva->latitude,
+            'longitude' => $aluva->longitude,
+            'service_radius_km' => 15,
+            'commission_percent' => 2.0,
+            'is_active' => true,
+        ]);
+
+        $itemCat = JewelleryCategory::itemCategories()->firstOrFail();
+        $touchCat = JewelleryCategory::touchCategories()->firstOrFail();
+        $shopItem = JewelleryItem::create([
+            'jewellery_category_id' => $itemCat->id,
+            'touch_category_id' => $touchCat->id,
+            'collaborator_id' => $shop->id,
+            'name' => 'Aluva Shop Gold Chain',
+            'slug' => 'aluva-shop-gold-chain',
+            'sku' => 'ALV-001',
+            'metal_type' => 'gold',
+            'purity' => '22K',
+            'gross_weight' => 8.0,
+            'stone_weight' => 0.0,
+            'net_gold_weight' => 8.0,
+            'making_charge_type' => $touchCat->making_charge_type,
+            'making_charge_value' => $touchCat->making_charge_value,
+            'gender' => 'women',
+            'stock_quantity' => 5,
+            'is_available' => true,
+        ]);
+
+        // Add shop item to cart & checkout with Advance Payment
+        $this->post(route('jewellery.cart.add'), [
+            'jewellery_item_id' => $shopItem->id,
+            'quantity' => 1,
+        ])->assertRedirect();
+
+        $placeRes = $this->post(route('jewellery.order.place'), [
+            'customer_name' => 'Meera Nair',
+            'customer_email' => 'meera@example.com',
+            'customer_phone' => '9847556677',
+            'shipping_address' => 'Periyar Nagar',
+            'city' => 'Aluva',
+            'state' => 'Kerala',
+            'pincode' => '683101',
+            'payment_method' => 'advance_payment',
+            'advance_paid' => 15000,
+        ]);
+        $placeRes->assertRedirect();
+
+        $order = \App\Models\JewelleryOrder::where('customer_name', 'Meera Nair')->firstOrFail();
+        $this->assertEquals('advance_payment', $order->payment_method);
+        $this->assertEquals(15000.0, (float) $order->advance_paid);
+        $this->assertEquals((float) $order->grand_total - 15000.0, (float) $order->balance_due);
+        $this->assertEquals($shop->id, $order->collaborator_id);
+
+        // Shop user automatically gets the enquiry on their Enquiries page
+        $this->actingAs($shopUser)->get(route('admin.inquiries.index'))
+            ->assertStatus(200)
+            ->assertSee('Meera Nair')
+            ->assertSee('Aluva Shop Gold Chain');
+
+        // Super Admin sees all shops' enquiries & shop name column
+        $this->actingAs($admin)->get(route('admin.inquiries.index'))
+            ->assertStatus(200)
+            ->assertSee('Meera Nair')
+            ->assertSee('Aluva Advance Jewels');
+    }
 }

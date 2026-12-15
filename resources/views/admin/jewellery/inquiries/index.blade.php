@@ -20,6 +20,9 @@
                         <tr class="border-b border-stone-200 text-stone-400 uppercase text-[10px] tracking-wider font-semibold">
                             <th class="py-3">Date</th>
                             <th class="py-3">Customer Contact</th>
+                            @if(auth()->user()?->isSuperAdmin())
+                                <th class="py-3">Shop / Area</th>
+                            @endif
                             <th class="py-3">Type</th>
                             <th class="py-3">Item / Target Specs</th>
                             <th class="py-3">Message</th>
@@ -46,6 +49,16 @@
                                         <div class="text-[10px] text-stone-400">{{ $inq->email }}</div>
                                     @endif
                                 </td>
+                                @if(auth()->user()?->isSuperAdmin())
+                                    <td class="py-3.5">
+                                        @if($inq->collaborator)
+                                            <div class="font-bold text-[#003829]">{{ $inq->collaborator->shop_name }}</div>
+                                            <div class="text-[10px] text-stone-500">{{ $inq->collaborator->area?->name }}</div>
+                                        @else
+                                            <span class="text-stone-400">Main Store</span>
+                                        @endif
+                                    </td>
+                                @endif
                                 <td class="py-3.5">
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-700">
                                         {{ ucfirst(str_replace('_', ' ', $inq->inquiry_type)) }}

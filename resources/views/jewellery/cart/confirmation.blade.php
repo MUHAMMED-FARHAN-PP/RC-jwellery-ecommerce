@@ -135,6 +135,16 @@
                         <span class="uppercase tracking-wider">Grand Total:</span>
                         <span class="font-serif text-lg text-[#00563f]">{{ $order->formatted_total }}</span>
                     </div>
+                    @if((float) $order->advance_paid > 0)
+                        <div class="flex justify-between sm:w-64 font-bold text-emerald-700">
+                            <span>Advance Paid:</span>
+                            <span>₹{{ number_format($order->advance_paid, 2) }}</span>
+                        </div>
+                        <div class="flex justify-between sm:w-64 font-bold text-[#00281e]">
+                            <span>Balance Due:</span>
+                            <span>₹{{ number_format($order->balance_due, 2) }}</span>
+                        </div>
+                    @endif
                 </div>
             </div>
 

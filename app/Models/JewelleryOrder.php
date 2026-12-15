@@ -34,6 +34,8 @@ class JewelleryOrder extends Model
         'tax_percent',
         'tax_total',
         'grand_total',
+        'advance_paid',
+        'balance_due',
         'notes',
     ];
 
@@ -47,6 +49,8 @@ class JewelleryOrder extends Model
             'tax_percent' => 'decimal:2',
             'tax_total' => 'decimal:2',
             'grand_total' => 'decimal:2',
+            'advance_paid' => 'decimal:2',
+            'balance_due' => 'decimal:2',
         ];
     }
 

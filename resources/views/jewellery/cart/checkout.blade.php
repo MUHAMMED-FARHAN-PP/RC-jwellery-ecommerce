@@ -18,6 +18,8 @@
                   oldGoldRate: {{ (float) ($oldGoldBuyingRate24k ?? \App\Models\MetalRate::getOldGoldBuyingRate24k()) }},
                   meltingLossPercent: {{ (float) \App\Models\Setting::get('old_gold_melting_loss_percent', '1.0') }},
                   baseGrandTotal: {{ (float) $grandTotal }},
+                  method: '{{ old('payment_method', 'cod') }}',
+                  advancePaid: {{ (float) old('advance_paid', round($grandTotal * 0.20)) }},
                   get meltingLossGrams() {
                       const net = Math.max(0, (parseFloat(this.exchangeWeight) || 0) - (parseFloat(this.exchangeDeduction) || 0));
                       return net * ((parseFloat(this.exchangeTouch) || 0) / 100) * (this.meltingLossPercent / 100);
@@ -30,6 +32,13 @@
                   },
                   get finalPayable() {
                       return Math.max(0, this.baseGrandTotal - this.exchangeCredit);
+                  },
+                  get appliedAdvance() {
+                      if (this.method !== 'advance_payment') return 0;
+                      return Math.min(this.finalPayable, Math.max(0, parseFloat(this.advancePaid) || 0));
+                  },
+                  get remainingBalanceDue() {
+                      return Math.max(0, this.finalPayable - this.appliedAdvance);
                   },
                   get excessCredit() {
                       return Math.max(0, this.exchangeCredit - this.baseGrandTotal);
@@ -216,13 +225,24 @@
                     </div>
 
                     <!-- Payment Method Selector -->
-                    <div class="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 shadow-xl border border-[#E8DFD1] space-y-4 text-[#00281e]" x-data="{ method: 'cod' }">
+                    <div class="bg-[#FFFDF9] rounded-3xl p-6 sm:p-8 shadow-xl border border-[#E8DFD1] space-y-4 text-[#00281e]">
                         <div class="flex items-center gap-2 border-b border-[#E8DFD1] pb-3">
                             <i class="fa-solid fa-credit-card text-[#00563f] text-base"></i>
                             <h2 class="font-serif font-bold text-lg text-[#00281e]">Payment Option</h2>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <label class="p-4 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 sm:col-span-2"
+                                   :class="method === 'advance_payment' ? 'border-[#00563f] bg-[#E8F3EE] ring-2 ring-[#00563f]' : 'border-[#D8CEBC] bg-[#FAF7F2] hover:bg-[#F5EFEB]'">
+                                <input type="radio" name="payment_method" value="advance_payment" x-model="method" class="mt-0.5 accent-[#00563f]">
+                                <div class="flex-1">
+                                    <div class="font-bold text-[#00281e] flex items-center justify-between">
+                                        <span>Advance Payment (Book Item &amp; Lock Rate)</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-gold-200 text-[#003829] text-[10px] font-bold">Token Booking</span>
+                                    </div>
+                                    <div class="text-[11px] text-[#556960] mt-0.5">Pay an advance amount now and pay the remaining balance at the shop or delivery.</div>
+                                </div>
+                            </label>
                             <label class="p-4 rounded-2xl border cursor-pointer transition-all flex items-start gap-3"
                                    :class="method === 'cod' ? 'border-[#00563f] bg-[#E8F3EE] ring-2 ring-[#00563f]' : 'border-[#D8CEBC] bg-[#FAF7F2] hover:bg-[#F5EFEB]'">
                                 <input type="radio" name="payment_method" value="cod" x-model="method" class="mt-0.5 accent-[#00563f]">
@@ -258,6 +278,20 @@
                                     <div class="text-[11px] text-[#556960] mt-0.5">Collect at Zaveri Bazaar flagship store</div>
                                 </div>
                             </label>
+                        </div>
+
+                        <!-- Advance Payment Amount Box -->
+                        <div x-show="method === 'advance_payment'" x-cloak x-transition class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] space-y-3 text-xs">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                                <div>
+                                    <label class="block font-bold text-[#00281e] mb-1">Advance Amount to Pay (₹) *</label>
+                                    <input type="number" step="100" min="500" :max="finalPayable" name="advance_paid" x-model.number="advancePaid" :disabled="method !== 'advance_payment'" :required="method === 'advance_payment'" class="w-full px-3.5 py-2.5 rounded-xl border border-[#D8CEBC] bg-white font-bold text-[#003829] text-sm">
+                                </div>
+                                <div class="p-3 rounded-xl bg-white border border-[#E8DFD1] flex items-center justify-between">
+                                    <span class="text-[#556960] font-semibold">Remaining Balance:</span>
+                                    <span class="font-serif font-bold text-lg text-[#003829]" x-text="'₹' + remainingBalanceDue.toLocaleString('en-IN')"></span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -330,6 +364,16 @@
                             <div class="pt-3 border-t-2 border-[#E8DFD1] flex justify-between items-baseline font-bold">
                                 <span class="text-[#00281e] uppercase tracking-wider text-xs" x-text="exchangeOldGold ? 'Balance Amount to Pay:' : 'Total Amount:'">Total Amount:</span>
                                 <span class="font-serif text-2xl text-[#00563f]" x-text="'₹' + finalPayable.toLocaleString('en-IN')">₹{{ number_format($grandTotal) }}</span>
+                            </div>
+                            <div x-show="method === 'advance_payment'" x-cloak class="space-y-1 pt-2 border-t border-dashed border-[#D8CEBC]">
+                                <div class="flex justify-between text-emerald-700 font-bold">
+                                    <span>Advance Payment Now:</span>
+                                    <span x-text="'₹' + appliedAdvance.toLocaleString('en-IN')"></span>
+                                </div>
+                                <div class="flex justify-between text-[#00281e] font-bold">
+                                    <span>Remaining Balance Due:</span>
+                                    <span x-text="'₹' + remainingBalanceDue.toLocaleString('en-IN')"></span>
+                                </div>
                             </div>
                             <div x-show="exchangeOldGold && excessCredit > 0" x-cloak class="text-[11px] text-amber-700 font-semibold text-right">
                                 Excess Old Gold Balance Credit: ₹<span x-text="excessCredit.toLocaleString('en-IN')"></span>

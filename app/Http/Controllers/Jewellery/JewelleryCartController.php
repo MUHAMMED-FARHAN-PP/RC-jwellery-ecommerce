@@ -253,7 +253,8 @@ class JewelleryCartController extends Controller
             'city' => 'required|string|max:100',
             'state' => 'required|string|max:100',
             'pincode' => 'required|string|max:10',
-            'payment_method' => 'required|in:cod,upi,bank_transfer,store_pickup',
+            'payment_method' => 'required|in:cod,upi,bank_transfer,store_pickup,advance_payment',
+            'advance_paid' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string|max:1000',
             'exchange_old_gold' => 'nullable|boolean',
             'exchange_touch_purity' => 'nullable|numeric|min:50|max:100',
@@ -403,6 +404,16 @@ class JewelleryCartController extends Controller
                 ]);
             }
 
+            $advancePaid = 0.0;
+            if ($validated['payment_method'] === 'advance_payment' || !empty($validated['advance_paid'])) {
+                $rawAdvance = (float) ($validated['advance_paid'] ?? round($grandTotal * 0.20));
+                $advancePaid = min($grandTotal, max(0.0, round($rawAdvance, 2)));
+            }
+            $balanceDue = max(0.0, round($grandTotal - $advancePaid, 2));
+            if ($advancePaid > 0) {
+                $orderNotes = trim($orderNotes . " [Advance Paid: ₹" . number_format($advancePaid) . " | Balance Due: ₹" . number_format($balanceDue) . "]");
+            }
+
             $order->update([
                 'collaborator_id' => $orderCollaboratorId ?? session('selected_collaborator_id'),
                 'gold_total' => $totalGoldAmount,
@@ -411,8 +422,33 @@ class JewelleryCartController extends Controller
                 'tax_percent' => $gstPercent,
                 'tax_total' => $totalTax,
                 'grand_total' => $grandTotal,
+                'advance_paid' => $advancePaid,
+                'balance_due' => $balanceDue,
                 'notes' => $orderNotes ?: null,
             ]);
+
+            // Auto-create shop enquiry for selected product(s) so the shop owner & Super Admin both see it
+            foreach ($cart as $id => $details) {
+                $purchasedItem = JewelleryItem::find($id);
+                if (!$purchasedItem) {
+                    continue;
+                }
+                $targetCollabId = $purchasedItem->collaborator_id ?? $order->collaborator_id;
+                if ($targetCollabId) {
+                    \App\Models\JewelleryInquiry::create([
+                        'jewellery_item_id' => $purchasedItem->id,
+                        'collaborator_id' => $targetCollabId,
+                        'name' => $validated['customer_name'],
+                        'phone' => $validated['customer_phone'],
+                        'email' => $validated['customer_email'],
+                        'inquiry_type' => 'product_inquiry',
+                        'desired_weight' => $purchasedItem->net_gold_weight,
+                        'preferred_purity' => $purchasedItem->purity,
+                        'message' => "Order #{$orderNumber} placed for {$purchasedItem->name}" . ($advancePaid > 0 ? " (Advance: ₹" . number_format($advancePaid) . ", Balance: ₹" . number_format($balanceDue) . ")" : ''),
+                        'status' => 'new',
+                    ]);
+                }
+            }
 
             if ($order->collaborator_id) {
                 $collab = \App\Models\Collaborator::find($order->collaborator_id);

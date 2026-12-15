@@ -30,10 +30,18 @@ class JewelleryInquiryController extends Controller
             'message' => 'nullable|string|max:1000',
         ]);
 
+        $itemCollabId = null;
+        if (!empty($validated['jewellery_item_id'])) {
+            $selectedItem = \App\Models\JewelleryItem::find($validated['jewellery_item_id']);
+            if ($selectedItem && $selectedItem->collaborator_id) {
+                $itemCollabId = (int) $selectedItem->collaborator_id;
+            }
+        }
+
         $lat = isset($validated['lat']) ? (float) $validated['lat'] : null;
         $lng = isset($validated['lng']) ? (float) $validated['lng'] : null;
         $nearestCollab = WhatsAppNotificationService::resolveNearestCollaborator(
-            isset($validated['collaborator_id']) ? (int) $validated['collaborator_id'] : null,
+            $itemCollabId ?? (isset($validated['collaborator_id']) ? (int) $validated['collaborator_id'] : null),
             $lat,
             $lng
         );
