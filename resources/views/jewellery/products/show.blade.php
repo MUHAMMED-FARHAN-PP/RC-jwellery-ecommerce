@@ -102,12 +102,24 @@
                         </div>
 
                         <div class="border border-[#E8DFD1] rounded-2xl overflow-hidden divide-y divide-[#E8DFD1] text-xs">
+                            <!-- 0a. Total Weight -->
+                            <div class="p-3.5 bg-[#FFFDF9] flex items-center justify-between">
+                                <span class="font-semibold text-[#00281e]">Total Weight</span>
+                                <span class="font-bold text-[#00281e] text-sm">{{ number_format($item->gross_weight, 3) }} g</span>
+                            </div>
+
+                            <!-- 0b. Stone Weight -->
+                            <div class="p-3.5 bg-[#FFFDF9] flex items-center justify-between">
+                                <span class="font-semibold text-[#00281e]">Stone Weight</span>
+                                <span class="font-bold text-[#00281e] text-sm">{{ number_format($item->stone_weight, 3) }} g</span>
+                            </div>
+
                             <!-- 1. Gold Component -->
                             <div class="p-3.5 bg-[#FAF7F2] flex items-center justify-between">
                                 <div>
                                     <span class="font-semibold text-[#00281e]">Gold Value</span>
                                     <div class="text-[11px] text-[#556960]">
-                                        Net Gold: <strong class="text-[#00281e]">{{ number_format($item->net_gold_weight, 3) }}g</strong> × ₹{{ number_format($priceBreakdown['rate_per_gram']) }} /g ({{ $priceBreakdown['purity_percentage'] }})
+                                        Net Gold: <strong class="text-[#00281e]">{{ number_format($item->net_gold_weight, 3) }}g</strong> × ₹{{ number_format($priceBreakdown['rate_per_gram']) }} /g ({{ $item->purity }} Purity)
                                     </div>
                                 </div>
                                 <span class="font-bold text-[#00281e] text-sm">{{ $priceBreakdown['formatted_gold_amount'] }}</span>

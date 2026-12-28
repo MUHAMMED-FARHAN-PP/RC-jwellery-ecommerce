@@ -1539,8 +1539,9 @@ class JewelleryPricingAndStoreTest extends TestCase
         $home->assertSee('22K Gold');
         $home->assertSee('18K Gold');
         $home->assertSee('Silver');
-        $home->assertSee('Touch 99.9');
-        $home->assertSee('Touch 99.5');
+        $home->assertSee('999');
+        $home->assertSee('995');
+        $home->assertSee('916');
 
         $customer = User::where('role', 'customer')->firstOrFail();
         $item = JewelleryItem::firstOrFail();

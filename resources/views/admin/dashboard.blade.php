@@ -5,54 +5,99 @@
 
 @section('content')
 <div class="space-y-8">
-    <!-- 1. LIVE GOLD & METAL RATES STATUS BANNER (ROYAL EMERALD & GOLD) -->
-    <div class="bg-gradient-to-br from-[#003a2b] via-[#00291e] to-[#001711] rounded-3xl p-6 sm:p-8 text-white border border-gold-400/40 shadow-xl relative overflow-hidden">
+    <!-- 1. LIVE GOLD & METAL RATES STATUS BANNER (INLINE EDITABLE SELLING & BUYING RATES) -->
+    <div x-data="{ editingRates: false }" class="bg-gradient-to-br from-[#003a2b] via-[#00291e] to-[#001711] rounded-3xl p-6 sm:p-8 text-white border border-gold-400/40 shadow-xl relative overflow-hidden">
         <div class="absolute -right-16 -top-16 w-64 h-64 bg-gold-500/15 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gold-400/20">
-            <div>
-                <span class="text-[10px] font-bold text-gold-300 uppercase tracking-[0.2em]">Active Market Rates</span>
-                <h3 class="font-serif text-xl sm:text-2xl font-bold text-white mt-0.5">Today's Live Gram Rates</h3>
-            </div>
-            @if(auth()->user()?->isSuperAdmin())
-            <a href="{{ route('admin.metal-rates.index') }}" class="px-4 py-2 bg-gradient-to-r from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-[#001f17] font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all self-start sm:self-auto shadow-md">
-                <i class="fa-solid fa-pen-to-square"></i>
-                <span>Edit Today's Rates</span>
-            </a>
-            @endif
-        </div>
 
-        <div class="relative z-10 grid grid-cols-2 sm:grid-cols-6 gap-3 mt-5 text-center">
-            <div class="p-3.5 rounded-2xl bg-[#001610]/85 border border-gold-400/30 shadow-inner">
-                <div class="text-[10px] text-stone-300">24K Pure Gold</div>
-                <div class="text-lg font-bold text-gold-300 mt-1">₹{{ number_format($rate24k) }} <span class="text-xs font-normal text-stone-400">/g</span></div>
-                <div class="text-[10px] text-stone-400 mt-0.5">Retail Board Rate</div>
+        <form action="{{ route('admin.metal-rates.quick_update') }}" method="POST" class="relative z-10 space-y-5">
+            @csrf
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gold-400/20">
+                <div>
+                    <span class="text-[10px] font-bold text-gold-300 uppercase tracking-[0.2em]">Active Market Rates</span>
+                    <h3 class="font-serif text-xl sm:text-2xl font-bold text-white mt-0.5">Today's Live Gram Rates</h3>
+                </div>
+                @if(auth()->user()?->isSuperAdmin())
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                        <button type="button" x-show="!editingRates" @click="editingRates = true" class="px-4 py-2 bg-gradient-to-r from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-[#001f17] font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-md">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span>Edit Today's Rates</span>
+                        </button>
+                        <button type="submit" x-show="editingRates" x-cloak class="px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-[#001f17] font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-md">
+                            <i class="fa-solid fa-check"></i>
+                            <span>Save All Rates</span>
+                        </button>
+                        <button type="button" x-show="editingRates" x-cloak @click="editingRates = false" class="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl text-xs border border-white/20 transition">
+                            Cancel
+                        </button>
+                    </div>
+                @endif
             </div>
-            <div class="p-3.5 rounded-2xl bg-gradient-to-b from-gold-500/20 to-[#001610]/90 border border-gold-400/50 shadow-inner">
-                <div class="text-[10px] text-gold-300 font-semibold">22K Standard Gold</div>
-                <div class="text-lg font-bold text-white mt-1">₹{{ number_format($rate22k) }} <span class="text-xs font-normal text-stone-300">/g</span></div>
-                <div class="text-[10px] text-gold-300 mt-0.5">BIS 916 Hallmark</div>
+
+            @php
+                $sellingCards = [
+                    ['name' => 'sell_24k', 'label' => '24K Pure Gold', 'sub' => 'Retail Board Rate', 'val' => $rate24k, 'cardClass' => 'bg-[#001610]/85 border-gold-400/30', 'valClass' => 'text-gold-300'],
+                    ['name' => 'sell_22k', 'label' => '22K Standard Gold', 'sub' => 'BIS 916 Hallmark', 'val' => $rate22k, 'cardClass' => 'bg-gradient-to-b from-gold-500/20 to-[#001610]/90 border-gold-400/50', 'valClass' => 'text-white'],
+                    ['name' => 'sell_cash_cut_24k', 'label' => '24K Cash Cut Bhav', 'sub' => 'Spot Discount Rate', 'val' => $cashCutRate24k, 'cardClass' => 'bg-emerald_theme-700/45 border-emerald-400/40', 'valClass' => 'text-emerald-300'],
+                    ['name' => 'sell_old_gold_24k', 'label' => 'Old Gold Selling', 'sub' => 'Resale / Refined', 'val' => $oldGoldSellingRate24k, 'cardClass' => 'bg-amber-500/15 border-amber-400/40', 'valClass' => 'text-amber-300'],
+                    ['name' => 'sell_18k', 'label' => '18K Diamond Gold', 'sub' => 'Diamond Jewels', 'val' => $rate18k, 'cardClass' => 'bg-[#001610]/85 border-gold-400/30', 'valClass' => 'text-gold-300'],
+                    ['name' => 'sell_silver', 'label' => 'Pure Silver (99.9%)', 'sub' => 'Fine Silver', 'val' => $rateSilver, 'cardClass' => 'bg-[#001610]/85 border-emerald_theme-700/50', 'valClass' => 'text-stone-100'],
+                ];
+                $buyingCards = [
+                    ['name' => 'buy_24k', 'label' => '24K Pure Gold', 'sub' => '24K Buying Rate', 'val' => $buyRate24k, 'cardClass' => 'bg-[#001610]/85 border-gold-400/30', 'valClass' => 'text-gold-300'],
+                    ['name' => 'buy_22k', 'label' => '22K Standard Gold', 'sub' => '916 Buying Rate', 'val' => $buyRate22k, 'cardClass' => 'bg-[#001610]/85 border-gold-400/40', 'valClass' => 'text-white'],
+                    ['name' => 'buy_cash_cut_24k', 'label' => '24K Cash Cut Bhav', 'sub' => 'Spot Buying Rate', 'val' => $cashCutBuyRate24k, 'cardClass' => 'bg-emerald_theme-700/35 border-emerald-400/35', 'valClass' => 'text-emerald-300'],
+                    ['name' => 'buy_old_gold_24k', 'label' => 'Old Gold Buying', 'sub' => 'Fine Scrap Rate', 'val' => $oldGoldBuyingRate24k, 'cardClass' => 'bg-amber-500/15 border-amber-400/40', 'valClass' => 'text-amber-300'],
+                    ['name' => 'buy_18k', 'label' => '18K Diamond Gold', 'sub' => '18K Buying Rate', 'val' => $buyRate18k, 'cardClass' => 'bg-[#001610]/85 border-gold-400/30', 'valClass' => 'text-gold-300'],
+                    ['name' => 'buy_silver', 'label' => 'Pure Silver (99.9%)', 'sub' => 'Silver Buying Rate', 'val' => $buyRateSilver, 'cardClass' => 'bg-[#001610]/85 border-emerald_theme-700/50', 'valClass' => 'text-stone-100'],
+                ];
+            @endphp
+
+            <!-- Row 1: Selling Rates -->
+            <div class="space-y-2">
+                <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span>Selling Rates (Per Gram)</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-center">
+                    @foreach($sellingCards as $card)
+                        <div class="p-3.5 rounded-2xl border shadow-inner {{ $card['cardClass'] }}">
+                            <div class="text-[10px] text-stone-300 font-semibold">{{ $card['label'] }}</div>
+                            <div x-show="!editingRates" class="text-lg font-bold mt-1 {{ $card['valClass'] }}">
+                                ₹{{ number_format($card['val']) }} <span class="text-xs font-normal text-stone-400">/g</span>
+                            </div>
+                            <div x-show="editingRates" x-cloak class="mt-1.5">
+                                <input type="number" step="0.01" min="1" name="{{ $card['name'] }}" value="{{ $card['val'] }}"
+                                       class="w-full px-2 py-1 rounded-lg bg-white text-[#001f17] font-bold text-sm text-center focus:outline-none focus:ring-2 focus:ring-gold-400">
+                            </div>
+                            <div class="text-[10px] text-stone-400 mt-1">{{ $card['sub'] }}</div>
+                        </div>
+                    @endforeach
+                </div>
             </div>
-            <div class="p-3.5 rounded-2xl bg-emerald_theme-700/45 border border-emerald-400/40 shadow-inner">
-                <div class="text-[10px] text-emerald-200 font-bold uppercase">24K Cash Cut Bhav</div>
-                <div class="text-lg font-black text-emerald-300 mt-1">₹{{ number_format($cashCutRate24k) }} <span class="text-xs font-normal text-stone-300">/g</span></div>
-                <div class="text-[10px] text-emerald-200 mt-0.5">Spot Discount Rate</div>
+
+            <!-- Row 2: Buying Rates -->
+            <div class="space-y-2 pt-2 border-t border-gold-400/15">
+                <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span>Buying Rates (Per Gram)</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-center">
+                    @foreach($buyingCards as $card)
+                        <div class="p-3.5 rounded-2xl border shadow-inner {{ $card['cardClass'] }}">
+                            <div class="text-[10px] text-stone-300 font-semibold">{{ $card['label'] }}</div>
+                            <div x-show="!editingRates" class="text-lg font-bold mt-1 {{ $card['valClass'] }}">
+                                ₹{{ number_format($card['val']) }} <span class="text-xs font-normal text-stone-400">/g</span>
+                            </div>
+                            <div x-show="editingRates" x-cloak class="mt-1.5">
+                                <input type="number" step="0.01" min="1" name="{{ $card['name'] }}" value="{{ $card['val'] }}"
+                                       class="w-full px-2 py-1 rounded-lg bg-white text-[#001f17] font-bold text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            </div>
+                            <div class="text-[10px] text-stone-400 mt-1">{{ $card['sub'] }}</div>
+                        </div>
+                    @endforeach
+                </div>
             </div>
-            <div class="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 shadow-inner">
-                <div class="text-[10px] text-amber-200 font-bold uppercase">Old Gold Buying</div>
-                <div class="text-lg font-black text-amber-300 mt-1">₹{{ number_format($oldGoldBuyingRate24k) }} <span class="text-xs font-normal text-stone-300">/g</span></div>
-                <div class="text-[10px] text-amber-200 mt-0.5">Fine Scrap Rate</div>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-[#001610]/85 border border-gold-400/30 shadow-inner">
-                <div class="text-[10px] text-stone-300">18K Diamond Gold</div>
-                <div class="text-lg font-bold text-gold-300 mt-1">₹{{ number_format($rate18k) }} <span class="text-xs font-normal text-stone-400">/g</span></div>
-                <div class="text-[10px] text-stone-400 mt-0.5">Diamond Jewels</div>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-[#001610]/85 border border-emerald_theme-700/50 shadow-inner">
-                <div class="text-[10px] text-stone-300">Pure Silver (99.9%)</div>
-                <div class="text-lg font-bold text-stone-100 mt-1">₹{{ number_format($rateSilver) }} <span class="text-xs font-normal text-stone-400">/g</span></div>
-                <div class="text-[10px] text-stone-400 mt-0.5">Fine Silver</div>
-            </div>
-        </div>
+        </form>
     </div>
 
     <!-- 2. INVENTORY & FINANCIAL KPIS -->

@@ -659,4 +659,53 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
         $listRes->assertStatus(200);
         $listRes->assertSeeInOrder(['Older custom ring', 'Newer custom bangle']);
     }
+
+    public function test_dashboard_inline_selling_and_buying_rates_update(): void
+    {
+        $admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
+        $collabUser = User::factory()->create(['role' => 'collaborator', 'is_active' => true]);
+
+        $dash = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $dash->assertStatus(200)
+            ->assertSee('Selling Rates (Per Gram)')
+            ->assertSee('Buying Rates (Per Gram)')
+            ->assertSee(route('admin.metal-rates.quick_update'));
+
+        // Collaborator cannot update global rates
+        $this->actingAs($collabUser)->post(route('admin.metal-rates.quick_update'), [
+            'sell_24k' => 13000,
+        ])->assertRedirect();
+
+        // Super Admin updates both Selling and Buying rates inline from dashboard
+        $res = $this->actingAs($admin)->post(route('admin.metal-rates.quick_update'), [
+            'sell_24k' => 13000,
+            'sell_22k' => 11915,
+            'sell_cash_cut_24k' => 12950,
+            'sell_old_gold_24k' => 12920,
+            'sell_18k' => 9750,
+            'sell_silver' => 112,
+            'buy_24k' => 12850,
+            'buy_22k' => 11700,
+            'buy_cash_cut_24k' => 12880,
+            'buy_old_gold_24k' => 12800,
+            'buy_18k' => 9500,
+            'buy_silver' => 104,
+        ]);
+
+        $res->assertRedirect(route('admin.dashboard'));
+
+        $this->assertEquals(13000.0, MetalRate::getRate('gold', '24K'));
+        $this->assertEquals(11915.0, MetalRate::getRate('gold', '22K'));
+        $this->assertEquals(12950.0, MetalRate::getCashCuttingRate24k());
+        $this->assertEquals(12920.0, MetalRate::getOldGoldSellingRate24k());
+        $this->assertEquals(9750.0, MetalRate::getRate('gold', '18K'));
+        $this->assertEquals(112.0, MetalRate::getRate('silver', '999'));
+
+        $this->assertEquals(12850.0, MetalRate::getBuyingRate('gold', '24K'));
+        $this->assertEquals(11700.0, MetalRate::getBuyingRate('gold', '22K'));
+        $this->assertEquals(12880.0, MetalRate::getCashCuttingSellRate24k());
+        $this->assertEquals(12800.0, MetalRate::getOldGoldBuyingRate24k());
+        $this->assertEquals(9500.0, MetalRate::getBuyingRate('gold', '18K'));
+        $this->assertEquals(104.0, MetalRate::getBuyingRate('silver', '999'));
+    }
 }

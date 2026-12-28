@@ -221,4 +221,80 @@ class MetalRateController extends Controller
         return redirect()->route('admin.metal-rates.index')
             ->with('success', "Manual gold rates saved & published! 22K: ₹" . number_format($rate22k) . "/g (1 Pavan: ₹" . number_format($rate22k * 8) . "), 24K: ₹" . number_format($rate24k) . "/g. All product prices updated across the store.");
     }
+
+    /**
+     * Inline quick-update of Selling & Buying rates directly from the Admin Dashboard.
+     */
+    public function quickUpdate(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'sell_24k' => 'required|numeric|min:1',
+            'sell_22k' => 'required|numeric|min:1',
+            'sell_cash_cut_24k' => 'required|numeric|min:1',
+            'sell_old_gold_24k' => 'required|numeric|min:1',
+            'sell_18k' => 'required|numeric|min:1',
+            'sell_silver' => 'required|numeric|min:1',
+            'buy_24k' => 'required|numeric|min:1',
+            'buy_22k' => 'required|numeric|min:1',
+            'buy_cash_cut_24k' => 'required|numeric|min:1',
+            'buy_old_gold_24k' => 'required|numeric|min:1',
+            'buy_18k' => 'required|numeric|min:1',
+            'buy_silver' => 'required|numeric|min:1',
+        ]);
+
+        $userId = Auth::id();
+        Setting::set('gold_rate_mode', 'manual');
+        Setting::set('old_gold_selling_rate_24k', (string) $validated['sell_old_gold_24k']);
+
+        $mappings = [
+            ['metal' => 'gold', 'purity' => '24K', 'sell' => $validated['sell_24k'], 'buy' => $validated['buy_24k'], 'extra' => [
+                'cash_cutting_rate' => (float) $validated['sell_cash_cut_24k'],
+                'old_gold_buying_rate' => (float) $validated['buy_old_gold_24k'],
+            ]],
+            ['metal' => 'gold', 'purity' => '22K', 'sell' => $validated['sell_22k'], 'buy' => $validated['buy_22k'], 'extra' => []],
+            ['metal' => 'gold', 'purity' => '18K', 'sell' => $validated['sell_18k'], 'buy' => $validated['buy_18k'], 'extra' => []],
+            ['metal' => 'silver', 'purity' => '999', 'sell' => $validated['sell_silver'], 'buy' => $validated['buy_silver'], 'extra' => []],
+        ];
+
+        foreach ($mappings as $map) {
+            $rate = MetalRate::where('metal', $map['metal'])->where('purity', $map['purity'])->first();
+            if (!$rate) {
+                continue;
+            }
+            $oldRate = (float) $rate->rate_per_gram;
+            $newRate = (float) $map['sell'];
+
+            $rate->update(array_merge([
+                'rate_per_gram' => $newRate,
+                'buying_rate_per_gram' => (float) $map['buy'],
+                'updated_by' => $userId,
+            ], $map['extra']));
+
+            if ($oldRate !== $newRate) {
+                MetalRateHistory::create([
+                    'metal_rate_id' => $rate->id,
+                    'metal' => $rate->metal,
+                    'purity' => $rate->purity,
+                    'old_rate' => $oldRate,
+                    'new_rate' => $newRate,
+                    'changed_by' => $userId,
+                    'notes' => 'Dashboard inline selling & buying rate update',
+                    'created_at' => now(),
+                ]);
+            }
+
+            MetalRate::clearRateCache($rate->metal, $rate->purity);
+        }
+
+        // Persist cash cutting buying rate and Kerala Pavan
+        Setting::set('cash_cutting_buying_rate_24k', (string) $validated['buy_cash_cut_24k']);
+        \Illuminate\Support\Facades\Cache::put('metal_rate_24k_cash_cut_sell', (float) $validated['buy_cash_cut_24k'], 300);
+        Setting::set('kerala_pavan_rate_22k', (string) round((float) $validated['sell_22k'] * 8, 2));
+        Setting::set('kerala_pavan_rate_24k', (string) round((float) $validated['sell_24k'] * 8, 2));
+        Setting::set('bullion_last_synced_at', now()->toDateTimeString());
+        Setting::set('bullion_last_sync_source', 'Manual Admin Control');
+
+        return redirect()->route('admin.dashboard')
+            ->with('success', 'Selling & Buying rates updated right on the dashboard!');
+    }
 }

@@ -97,7 +97,7 @@
                 <div class="lg:col-span-5">
                     <div class="relative mx-auto max-w-md bg-white text-[#003829] rounded-2xl border border-[#EBE4D8] shadow-[0_20px_45px_-18px_rgba(26,24,22,0.16)] overflow-hidden">
                         <div class="h-1 w-full bg-gradient-to-r from-[#A68246] via-[#C8A464] to-[#A68246]"></div>
-                        <div class="p-6 sm:p-7">
+                        <div class="p-6 sm:p-7" x-data="homeOldGoldCalculator({{ $oldGoldBuyingRate24k }})">
                             <div class="flex items-center justify-between pb-3.5 border-b border-[#EBE4D8]">
                                 <div class="flex items-center gap-2">
                                     <span class="w-2 h-2 rounded-full bg-[#A68246] animate-pulse"></span>
@@ -107,39 +107,36 @@
                                     </h3>
                                 </div>
                                 <span class="text-[11px] text-[#8E6D36] font-semibold bg-[#FAF7F2] px-2.5 py-0.5 rounded-full border border-[#E5D7BF]">
-                                    Old Gold Rate: ₹{{ number_format($oldGoldBuyingRate24k) }}/g
+                                    <span x-text="purityCode">916</span> Rate: <span x-text="'₹' + formatMoney(effectiveGramRate) + '/g'">₹{{ number_format(round($oldGoldBuyingRate24k * 0.916)) }}/g</span>
                                 </span>
                             </div>
 
                             <!-- Mini Old Gold Calculator with Alpine.js -->
-                            <div x-data="homeOldGoldCalculator({{ $oldGoldBuyingRate24k }})" class="mt-4 space-y-3.5 text-xs">
-                                <!-- 1. Gold Touch Purity (Placed before Gross Weight) -->
+                            <div class="mt-4 space-y-3.5 text-xs">
+                                <!-- 1. Gold Purity (Hallmark Code & Per-Gram Rate) -->
                                 <div>
                                     <div class="flex justify-between items-center mb-1.5">
-                                        <label class="text-[#003829] font-semibold">Gold Purity / Touch</label>
-                                        <span class="text-[#A68246] font-bold" x-text="'Touch ' + touchPurity + '%'"></span>
+                                        <label class="text-[#003829] font-semibold">Gold Purity</label>
+                                        <span class="text-[#A68246] font-bold" x-text="purityCode + ' — ₹' + formatMoney(effectiveGramRate) + '/g'"></span>
                                     </div>
                                     <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
-                                        <button type="button" @click="setTouch(99.9)" :class="touchPurity == 99.9 ? 'bg-[#003829] text-white font-bold border-[#003829] shadow-sm' : 'bg-[#FAF7F2] text-[#4a5f54] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="py-1.5 px-1 rounded-xl text-center border transition">
-                                            <div class="font-bold text-[11px]">Touch 99.9</div>
-                                            <div class="text-[9px] opacity-80">24K Pure</div>
-                                        </button>
-                                        <button type="button" @click="setTouch(99.5)" :class="touchPurity == 99.5 ? 'bg-[#003829] text-white font-bold border-[#003829] shadow-sm' : 'bg-[#FAF7F2] text-[#4a5f54] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="py-1.5 px-1 rounded-xl text-center border transition">
-                                            <div class="font-bold text-[11px]">Touch 99.5</div>
-                                            <div class="text-[9px] opacity-80">24K Bullion</div>
-                                        </button>
-                                        <button type="button" @click="setTouch(91.6)" :class="touchPurity == 91.6 ? 'bg-[#003829] text-white font-bold border-[#003829] shadow-sm' : 'bg-[#FAF7F2] text-[#4a5f54] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="py-1.5 px-1 rounded-xl text-center border transition">
-                                            <div class="font-bold text-[11px]">Touch 92</div>
-                                            <div class="text-[9px] opacity-80">22K 916</div>
-                                        </button>
-                                        <button type="button" @click="setTouch(85.0)" :class="touchPurity == 85.0 ? 'bg-[#003829] text-white font-bold border-[#003829] shadow-sm' : 'bg-[#FAF7F2] text-[#4a5f54] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="py-1.5 px-1 rounded-xl text-center border transition">
-                                            <div class="font-bold text-[11px]">Touch 85</div>
-                                            <div class="text-[9px] opacity-80">20K KDM</div>
-                                        </button>
-                                        <button type="button" @click="setTouch(75.0)" :class="touchPurity == 75.0 ? 'bg-[#003829] text-white font-bold border-[#003829] shadow-sm' : 'bg-[#FAF7F2] text-[#4a5f54] hover:bg-[#F3ECE2] border-[#EBE4D8]'" class="py-1.5 px-1 rounded-xl text-center border transition">
-                                            <div class="font-bold text-[11px]">Touch 75</div>
-                                            <div class="text-[9px] opacity-80">18K Gold</div>
-                                        </button>
+                                        @foreach([
+                                            ['touch' => 99.9, 'code' => '999', 'label' => '24K Pure'],
+                                            ['touch' => 99.5, 'code' => '995', 'label' => '24K Bullion'],
+                                            ['touch' => 91.6, 'code' => '916', 'label' => '22K Hallmark'],
+                                            ['touch' => 85.0, 'code' => '850', 'label' => '20K KDM'],
+                                            ['touch' => 75.0, 'code' => '750', 'label' => '18K Gold'],
+                                        ] as $opt)
+                                            <button type="button" @click="setTouch({{ $opt['touch'] }})"
+                                                    :class="touchPurity == {{ $opt['touch'] }} ? 'bg-[#003829] text-white font-bold border-[#003829] shadow-sm' : 'bg-[#FAF7F2] text-[#4a5f54] hover:bg-[#F3ECE2] border-[#EBE4D8]'"
+                                                    class="py-1.5 px-1 rounded-xl text-center border transition">
+                                                <div class="font-bold text-xs">{{ $opt['code'] }}</div>
+                                                <div class="text-[9px] opacity-80">{{ $opt['label'] }}</div>
+                                                <div class="text-[9px] font-mono font-bold mt-0.5" :class="touchPurity == {{ $opt['touch'] }} ? 'text-[#C8A464]' : 'text-[#00563f]'">
+                                                    ₹{{ number_format(round($oldGoldBuyingRate24k * ($opt['touch'] / 100))) }}/g
+                                                </div>
+                                            </button>
+                                        @endforeach
                                     </div>
                                 </div>
 
@@ -179,8 +176,8 @@
                                         <span class="text-[#003829] font-semibold" x-text="netMeltingWeight.toFixed(2) + ' g'"></span>
                                     </div>
                                     <div class="flex justify-between text-[#4a5f54]">
-                                        <span>Old Gold Rate:</span>
-                                        <span class="text-[#003829] font-mono font-semibold">₹{{ number_format($oldGoldBuyingRate24k) }}/g</span>
+                                        <span>Old Gold Rate (<span x-text="purityCode">916</span>):</span>
+                                        <span class="text-[#003829] font-mono font-semibold" x-text="'₹' + formatMoney(effectiveGramRate) + '/g'">₹{{ number_format(round($oldGoldBuyingRate24k * 0.916)) }}/g</span>
                                     </div>
                                     <div class="pt-2 border-t border-[#EBE4D8] flex justify-between items-baseline">
                                         <div>
@@ -623,8 +620,14 @@
 
             netMeltingWeight: 8.0,
             fineGoldGrams: 7.255,
+            effectiveGramRate: 0,
             exchangeValue: 0,
             cashPayoutValue: 0,
+
+            get purityCode() {
+                const map = { 99.9: '999', 99.5: '995', 91.6: '916', 85: '850', 75: '750' };
+                return map[this.touchPurity] || String(Math.round(this.touchPurity * 10));
+            },
 
             init() {
                 this.calculate();
@@ -647,6 +650,7 @@
                 const touch = Math.max(0, Math.min(105, parseFloat(this.touchPurity) || 0));
                 const lossPct = Math.max(0, parseFloat(this.meltingLoss) || 0);
 
+                this.effectiveGramRate = Math.round(this.buyingRate * (touch / 100));
                 this.netMeltingWeight = net;
                 const pureBeforeLoss = net * (touch / 100);
                 const fineGold = pureBeforeLoss * (1 - (lossPct / 100));

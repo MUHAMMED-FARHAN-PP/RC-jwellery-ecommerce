@@ -17,6 +17,7 @@ class MetalRate extends Model
         'purity',
         'name',
         'rate_per_gram',
+        'buying_rate_per_gram',
         'live_bullion_base_rate',
         'store_charge_value',
         'cash_cutting_rate',
@@ -33,6 +34,7 @@ class MetalRate extends Model
     {
         return [
             'rate_per_gram' => 'decimal:2',
+            'buying_rate_per_gram' => 'decimal:2',
             'live_bullion_base_rate' => 'decimal:2',
             'store_charge_value' => 'decimal:2',
             'cash_cutting_rate' => 'decimal:2',
@@ -98,6 +100,10 @@ class MetalRate extends Model
     public static function getCashCuttingSellRate24k(): float
     {
         return Cache::remember('metal_rate_24k_cash_cut_sell', 300, function () {
+            $saved = (float) Setting::get('cash_cutting_buying_rate_24k', '0');
+            if ($saved > 0) {
+                return $saved;
+            }
             $record = static::where('metal', 'gold')->where('purity', '24K')->first();
             if ($record && $record->old_gold_buying_rate > 0) {
                 return (float) $record->old_gold_buying_rate;
@@ -150,11 +156,38 @@ class MetalRate extends Model
     public static function clearRateCache(string $metal, string $purity): void
     {
         Cache::forget("metal_rate_{$metal}_{$purity}");
+        Cache::forget("metal_buying_rate_{$metal}_{$purity}");
         Cache::forget('metal_rates_all_active');
         Cache::forget('metal_rate_24k_cash_cut');
         Cache::forget('metal_rate_24k_cash_cut_sell');
         Cache::forget('metal_rate_old_gold_buying_24k');
         Cache::forget('metal_rate_old_gold_selling_24k');
+    }
+
+    /**
+     * Get active buying rate per gram for a given metal and purity.
+     */
+    public static function getBuyingRate(string $metal = 'gold', string $purity = '22K'): float
+    {
+        return Cache::remember("metal_buying_rate_{$metal}_{$purity}", 300, function () use ($metal, $purity) {
+            $record = static::where('metal', strtolower($metal))
+                ->where('purity', strtoupper($purity))
+                ->where('is_active', true)
+                ->first();
+
+            if ($record && (float) $record->buying_rate_per_gram > 0) {
+                return (float) $record->buying_rate_per_gram;
+            }
+
+            if (strtoupper($purity) === '24K') {
+                return static::getOldGoldBuyingRate24k();
+            }
+
+            $sell = static::getRate($metal, $purity);
+            $factor = strtolower($metal) === 'silver' ? 0.95 : 0.98;
+
+            return round($sell * $factor, 2);
+        });
     }
 
     /**

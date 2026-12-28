@@ -139,6 +139,7 @@ Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(functi
     // 1. Live Gold & Metal Gram Rates Manager (Manual Rate Changing & Bullion Automation)
     Route::get('/metal-rates', [AdminJewellery\MetalRateController::class, 'index'])->name('metal-rates.index');
     Route::post('/metal-rates/update', [AdminJewellery\MetalRateController::class, 'update'])->name('metal-rates.update');
+    Route::post('/metal-rates/quick-update', [AdminJewellery\MetalRateController::class, 'quickUpdate'])->name('metal-rates.quick_update');
     Route::post('/metal-rates/switch-mode', [AdminJewellery\MetalRateController::class, 'switchMode'])->name('metal-rates.switch_mode');
     Route::post('/metal-rates/sync-bullion', [AdminJewellery\MetalRateController::class, 'syncBullion'])->name('metal-rates.sync_bullion');
     Route::post('/metal-rates/store-charges', [AdminJewellery\MetalRateController::class, 'updateStoreCharges'])->name('metal-rates.store_charges');

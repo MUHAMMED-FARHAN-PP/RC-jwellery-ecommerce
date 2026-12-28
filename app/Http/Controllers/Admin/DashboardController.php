@@ -24,7 +24,13 @@ class DashboardController extends Controller
         $rate18k = MetalRate::getRate('gold', '18K');
         $rateSilver = MetalRate::getRate('silver', '999');
         $cashCutRate24k = MetalRate::getCashCuttingRate24k();
+        $cashCutBuyRate24k = MetalRate::getCashCuttingSellRate24k();
         $oldGoldBuyingRate24k = MetalRate::getOldGoldBuyingRate24k();
+        $oldGoldSellingRate24k = MetalRate::getOldGoldSellingRate24k();
+        $buyRate24k = MetalRate::getBuyingRate('gold', '24K');
+        $buyRate22k = MetalRate::getBuyingRate('gold', '22K');
+        $buyRate18k = MetalRate::getBuyingRate('gold', '18K');
+        $buyRateSilver = MetalRate::getBuyingRate('silver', '999');
 
         $user = auth()->user();
         $isCollaborator = $user && $user->isCollaborator();
@@ -76,7 +82,13 @@ class DashboardController extends Controller
             'rate18k',
             'rateSilver',
             'cashCutRate24k',
+            'cashCutBuyRate24k',
             'oldGoldBuyingRate24k',
+            'oldGoldSellingRate24k',
+            'buyRate24k',
+            'buyRate22k',
+            'buyRate18k',
+            'buyRateSilver',
             'totalProducts',
             'totalCategories',
             'totalOrders',
