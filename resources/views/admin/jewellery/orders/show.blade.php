@@ -27,6 +27,7 @@
                 <option value="pending" {{ $order->payment_status === 'pending' ? 'selected' : '' }}>Payment: Pending</option>
                 <option value="paid" {{ $order->payment_status === 'paid' ? 'selected' : '' }}>Payment: Paid</option>
                 <option value="verified" {{ $order->payment_status === 'verified' ? 'selected' : '' }}>Payment: Verified</option>
+                <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Payment: Failed</option>
             </select>
 
             <button type="submit" class="px-3.5 py-1.5 bg-stone-900 hover:bg-gold-600 hover:text-stone-950 text-white rounded-xl text-xs font-bold transition-colors">
@@ -39,12 +40,13 @@
             </a>
         </form>
 
-        @if($order->payment_status !== 'paid')
-            <form action="{{ route('admin.orders.confirm_payment', $order->id) }}" method="POST" onsubmit="return confirm('Confirm payment received for Order #{{ $order->order_number }}?');">
+        @if(!in_array($order->payment_status, ['paid', 'verified']))
+            <form action="{{ route('admin.orders.confirm_payment', $order->id) }}" method="POST" class="flex items-center gap-2" onsubmit="return confirm('Verify payment received for Order #{{ $order->order_number }}?');">
                 @csrf
+                <input type="text" name="payment_reference" value="{{ $order->payment_reference }}" placeholder="UTR / Ref (Optional)" class="text-xs px-3 py-1.5 border border-stone-300 rounded-xl bg-white font-mono w-40">
                 <button type="submit" class="px-4 py-1.5 bg-emerald_theme-700 hover:bg-emerald_theme-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-sm">
                     <i class="fa-solid fa-check-double"></i>
-                    <span>Confirm Payment</span>
+                    <span>Verify Payment</span>
                 </button>
             </form>
         @endif
@@ -62,6 +64,7 @@
             </div>
             <div class="sm:text-right text-xs">
                 <div class="font-bold text-stone-900 text-sm">Order #{{ $order->order_number }}</div>
+                <div class="text-stone-500">Seller / Shop: <strong class="text-[#00563f]">{{ $order->collaborator?->shop_name ?? 'Main Store' }}</strong></div>
                 <div class="text-stone-500">Date: {{ $order->created_at->format('d M Y, h:i A') }}</div>
                 <div class="mt-1">
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $order->status_badge }}">
@@ -82,9 +85,33 @@
                 <div>Email: {{ $order->customer_email }}</div>
             </div>
             <div class="sm:text-right">
-                <span class="font-bold text-stone-900 uppercase tracking-wider text-[11px] block mb-1">Payment & Rates:</span>
+                <span class="font-bold text-stone-900 uppercase tracking-wider text-[11px] block mb-1">Payment &amp; Verification:</span>
                 <div>Payment Method: <strong>{{ strtoupper(str_replace('_', ' ', $order->payment_method)) }}</strong></div>
-                <div>Payment Status: <strong class="uppercase text-amber-800">{{ $order->payment_status }}</strong></div>
+                <div>
+                    Payment Status:
+                    <strong class="uppercase {{ in_array($order->payment_status, ['paid', 'verified']) ? 'text-emerald-700' : 'text-amber-800' }}">{{ $order->payment_status }}</strong>
+                </div>
+                @if($order->payment_method === 'advance_payment' || (float) $order->advance_paid > 0)
+                    <div class="mt-1">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ in_array($order->payment_status, ['paid', 'verified']) ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300' }}">
+                            Advance Payment Status: {{ in_array($order->payment_status, ['paid', 'verified']) ? 'Advance Verified' : ($order->payment_status === 'failed' ? 'Advance Failed' : 'Advance Pending') }}
+                        </span>
+                    </div>
+                    <div class="text-emerald-700 font-semibold mt-0.5">Advance Paid: ₹{{ number_format($order->advance_paid, 2) }} | Balance: ₹{{ number_format($order->balance_due, 2) }}</div>
+                @endif
+                @if($order->advance_due_date)
+                    <div class="text-stone-600 text-[11px]">Selected Balance Date: <strong>{{ $order->advance_due_date->format('d M Y') }}</strong></div>
+                @endif
+                @if($order->payment_reference)
+                    <div class="text-stone-700 text-[11px] font-mono mt-0.5">UTR / Ref: <strong>{{ $order->payment_reference }}</strong></div>
+                @endif
+                @if($order->payment_proof)
+                    <div class="mt-1">
+                        <a href="{{ route('admin.orders.payment_proof', $order->id) }}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald_theme-700 hover:underline">
+                            <i class="fa-regular fa-image"></i> View Payment Screenshot
+                        </a>
+                    </div>
+                @endif
                 
                 <!-- Gold Rate Snapshot -->
                 <div class="mt-2 p-2.5 bg-gold-50 rounded-xl border border-gold-200 inline-block text-[10px] text-left text-gold-950">

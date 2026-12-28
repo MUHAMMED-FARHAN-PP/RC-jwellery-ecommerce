@@ -179,13 +179,24 @@ class WhatsAppNotificationService
             $lines[] = '';
         }
 
-        $lines[] = '💰 *PAYMENT SUMMARY*';
-        $lines[] = self::formatAlignedBlock([
+        $paymentRows = [
             'Grand Total' => '₹' . number_format((float) $order->grand_total),
             'Payment Mode' => strtoupper(str_replace('_', ' ', $order->payment_method)),
-        ]);
+        ];
+        if ($order->payment_method === 'advance_payment' || (float) $order->advance_paid > 0) {
+            $paymentRows['Advance Amount'] = '₹' . number_format((float) $order->advance_paid);
+            $paymentRows['Balance Due'] = '₹' . number_format((float) $order->balance_due);
+            if ($order->advance_due_date) {
+                $paymentRows['Selected Date'] = $order->advance_due_date->format('d M Y');
+            }
+        }
+
+        $lines[] = '💰 *PAYMENT SUMMARY*';
+        $lines[] = self::formatAlignedBlock($paymentRows);
         $lines[] = self::DIVIDER;
-        $lines[] = '📲 _Please confirm my order and share payment details._';
+        $lines[] = ($order->payment_method === 'advance_payment')
+            ? '📲 _Please share your QR code or Bank Account details so I can send the advance payment._'
+            : '📲 _Please confirm my order and share payment details._';
 
         return 'https://wa.me/' . self::resolveTargetNumber($order->collaborator_id) . '?text=' . rawurlencode(implode("\n", $lines));
     }
@@ -315,7 +326,8 @@ class WhatsAppNotificationService
         string $contextLabel = 'Order',
         ?JewelleryOrder $order = null
     ): string {
-        $siteName = strtoupper((string) Setting::get('site_name', 'RC JEWELLERY'));
+        $orderCollab = $order?->collaborator ?? null;
+        $siteName = strtoupper((string) ($orderCollab?->shop_name ?: Setting::get('site_name', 'RC JEWELLERY')));
         $phone = self::sanitizePhone($customerPhone);
 
         $lines = [
@@ -327,7 +339,8 @@ class WhatsAppNotificationService
         ];
 
         if ($order) {
-            $order->loadMissing('items.item.category');
+            $order->loadMissing(['items.item.category', 'collaborator']);
+            $orderCollab = $order->collaborator;
             $lines[] = '💎 *YOUR ORDERED ITEMS*';
             foreach ($order->items as $index => $orderItem) {
                 $num = $index + 1;
@@ -348,13 +361,42 @@ class WhatsAppNotificationService
             }
         }
 
-        $lines[] = '💰 *ORDER SUMMARY*';
-        $lines[] = self::formatAlignedBlock([
+        $summaryRows = [
             'Reference' => '#' . $refNumber,
             'Total Amount' => '₹' . number_format($amount),
-        ]);
+        ];
+        if ($order && (float) $order->advance_paid > 0) {
+            $summaryRows['Advance Payable'] = '₹' . number_format((float) $order->advance_paid);
+            $summaryRows['Balance Due'] = '₹' . number_format((float) $order->balance_due);
+        }
+
+        $shopUpiId = $orderCollab?->upi_id ?: (string) Setting::get('upi_id', '');
+        $shopQrUrl = $orderCollab?->upi_qr_url;
+        if (!$shopQrUrl && !$orderCollab) {
+            $globalQr = (string) Setting::get('upi_qr', '');
+            if (!empty($globalQr)) {
+                $shopQrUrl = str_starts_with($globalQr, 'uploads/') ? asset($globalQr) : route('jewellery.store_qr');
+            }
+        }
+
+        $lines[] = '💰 *ORDER SUMMARY*';
+        $lines[] = self::formatAlignedBlock($summaryRows);
+
+        if (!empty($shopUpiId) || !empty($shopQrUrl)) {
+            $lines[] = '';
+            $lines[] = '📲 *SHOP PAYMENT DETAILS*';
+            if (!empty($shopUpiId)) {
+                $lines[] = 'UPI ID: `' . $shopUpiId . '`';
+            }
+            if (!empty($shopQrUrl)) {
+                $lines[] = 'Payment QR: ' . $shopQrUrl;
+            }
+        }
+
         $lines[] = self::DIVIDER;
-        $lines[] = 'We have received your order and will share our payment details with you personally to confirm.';
+        $lines[] = (!empty($shopQrUrl) || !empty($shopUpiId))
+            ? 'Please pay using the shop QR / UPI above and submit your UTR on the order page. Your order will be confirmed once verified.'
+            : 'We have received your order and will share our payment details with you personally to confirm.';
 
         return 'https://wa.me/' . $phone . '?text=' . rawurlencode(implode("\n", $lines));
     }

@@ -12,6 +12,41 @@
         </div>
     </div>
 
+    <!-- Shop Payment QR & UPI Setup (Per Shop / Main Store) -->
+    <div class="bg-[#FFFDF9] rounded-2xl p-5 border border-[#E8DFD1] shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                @if(!empty($upiQrUrl))
+                    <a href="{{ $upiQrUrl }}" target="_blank" class="w-14 h-14 rounded-xl border border-[#D8CEBC] bg-white p-1 flex-shrink-0 overflow-hidden shadow-xs" title="View Uploaded QR">
+                        <img src="{{ $upiQrUrl }}" alt="Shop Payment QR" class="w-full h-full object-contain">
+                    </a>
+                @else
+                    <div class="w-14 h-14 rounded-xl border border-dashed border-[#D8CEBC] bg-[#FAF7F2] flex items-center justify-center text-stone-400 flex-shrink-0">
+                        <i class="fa-solid fa-qrcode text-xl"></i>
+                    </div>
+                @endif
+                <div>
+                    <h4 class="font-serif font-bold text-base text-stone-900">{{ $qrOwnerLabel ?? 'Shop' }} — Payment QR &amp; UPI</h4>
+                    <p class="text-[11px] text-stone-500">Upload your shop's QR code &amp; UPI ID so customers receive your shop's QR directly when you click WhatsApp.</p>
+                </div>
+            </div>
+
+            <form action="{{ route('admin.orders.upi_qr') }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2.5 text-xs">
+                @csrf
+                <input type="text" name="upi_id" value="{{ old('upi_id', $upiId ?? '') }}" placeholder="Shop UPI ID (e.g. shop@okicici)" class="px-3 py-2 rounded-xl border border-[#D8CEBC] bg-white font-mono text-xs w-52">
+                <input type="file" name="upi_qr" accept="image/*" class="px-2.5 py-1.5 rounded-xl border border-[#D8CEBC] bg-white text-[11px] w-52">
+                @if(!empty($upiQrUrl))
+                    <label class="inline-flex items-center gap-1 text-[11px] text-rose-700 font-semibold cursor-pointer">
+                        <input type="checkbox" name="remove_qr" value="1" class="accent-rose-600"> Remove QR
+                    </label>
+                @endif
+                <button type="submit" class="px-4 py-2 bg-[#003829] hover:bg-[#00563f] text-white font-bold rounded-xl text-xs transition shadow-sm">
+                    Save Shop QR
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- Search by Order ID / Customer -->
     <div class="bg-[#FFFDF9] rounded-2xl p-4 border border-[#E8DFD1] shadow-sm">
         <form method="GET" action="{{ route('admin.orders.index') }}" class="flex flex-col sm:flex-row gap-3 text-xs">
@@ -37,8 +72,14 @@
 
     <!-- Status Tabs -->
     <div class="flex flex-wrap gap-2 text-xs">
-        <a href="{{ route('admin.orders.index') }}" class="px-3.5 py-1.5 rounded-xl font-semibold transition-colors {{ !request('status') ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200' }}">
+        <a href="{{ route('admin.orders.index') }}" class="px-3.5 py-1.5 rounded-xl font-semibold transition-colors {{ !request('status') && !request('payment_method') && !request('payment_status') ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200' }}">
             All Orders ({{ $counts['all'] }})
+        </a>
+        <a href="{{ route('admin.orders.index', ['payment_method' => 'advance_payment']) }}" class="px-3.5 py-1.5 rounded-xl font-semibold transition-colors {{ request('payment_method') === 'advance_payment' ? 'bg-[#00563f] text-white' : 'bg-white text-[#00563f] hover:bg-emerald-50 border border-emerald-200' }}">
+            Advance Payment ({{ $counts['advance'] }})
+        </a>
+        <a href="{{ route('admin.orders.index', ['payment_status' => 'pending']) }}" class="px-3.5 py-1.5 rounded-xl font-semibold transition-colors {{ request('payment_status') === 'pending' ? 'bg-rose-600 text-white' : 'bg-white text-rose-700 hover:bg-rose-50 border border-rose-200' }}">
+            Payment Pending ({{ $counts['payment_pending'] }})
         </a>
         <a href="{{ route('admin.orders.index', ['status' => 'pending']) }}" class="px-3.5 py-1.5 rounded-xl font-semibold transition-colors {{ request('status') === 'pending' ? 'bg-amber-600 text-white' : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200' }}">
             Pending ({{ $counts['pending'] }})
@@ -66,6 +107,9 @@
                         <tr class="border-b border-stone-200 text-stone-400 uppercase text-[10px] tracking-wider font-semibold">
                             <th class="py-3">Order # & Date</th>
                             <th class="py-3">Customer</th>
+                            @if(auth()->user()?->isAdmin())
+                                <th class="py-3">Seller / Shop</th>
+                            @endif
                             <th class="py-3">Ordered Items &amp; Images</th>
                             <th class="py-3">Payment</th>
                             <th class="py-3">Total Amount</th>
@@ -84,6 +128,18 @@
                                     <div class="font-semibold text-stone-900">{{ $order->customer_name }}</div>
                                     <div class="text-[10px] text-stone-500">{{ $order->customer_phone }} • {{ $order->city }}</div>
                                 </td>
+                                @if(auth()->user()?->isAdmin())
+                                    <td class="py-3.5">
+                                        @if($order->collaborator)
+                                            <div class="font-semibold text-[#00563f]">{{ $order->collaborator->shop_name }}</div>
+                                            @if($order->collaborator->area)
+                                                <div class="text-[10px] text-stone-500">{{ $order->collaborator->area->name }}, {{ $order->collaborator->area->district }}</div>
+                                            @endif
+                                        @else
+                                            <span class="font-semibold text-stone-700">Main Store</span>
+                                        @endif
+                                    </td>
+                                @endif
                                 <td class="py-3.5">
                                     <div class="space-y-1.5 max-w-xs">
                                         @foreach($order->items as $oi)
@@ -99,14 +155,47 @@
                                         @endforeach
                                     </div>
                                 </td>
-                                <td class="py-3.5">
-                                    <span class="font-semibold uppercase text-[10px] text-stone-800">{{ str_replace('_', ' ', $order->payment_method) }}</span>
-                                    <div class="text-[10px] {{ $order->payment_status === 'paid' ? 'text-emerald-700 font-semibold' : 'text-amber-700' }}">
-                                        {{ ucfirst($order->payment_status) }}
+                                <td class="py-3.5 space-y-1.5">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="font-semibold uppercase text-[10px] text-stone-800">{{ str_replace('_', ' ', $order->payment_method) }}</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ in_array($order->payment_status, ['paid', 'verified']) ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : ($order->payment_status === 'failed' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-amber-100 text-amber-800 border border-amber-300') }}">
+                                            {{ ucfirst($order->payment_status) }}
+                                        </span>
                                     </div>
+                                    @if($order->payment_method === 'advance_payment' || (float) $order->advance_paid > 0)
+                                        <div class="p-1.5 rounded-lg bg-[#FAF7F2] border border-[#E8DFD1] text-[10px] space-y-0.5">
+                                            <div class="font-bold {{ in_array($order->payment_status, ['paid', 'verified']) ? 'text-emerald-700' : 'text-amber-700' }}">
+                                                Advance Status: {{ in_array($order->payment_status, ['paid', 'verified']) ? 'Advance Verified' : ($order->payment_status === 'failed' ? 'Advance Failed' : 'Advance Pending') }}
+                                            </div>
+                                            <div class="text-stone-700">Adv: ₹{{ number_format($order->advance_paid) }} • Bal: ₹{{ number_format($order->balance_due) }}</div>
+                                            @if($order->advance_due_date)
+                                                <div class="text-stone-500">Due: {{ $order->advance_due_date->format('d M Y') }}</div>
+                                            @endif
+                                        </div>
+                                    @endif
+                                    <form action="{{ route('admin.orders.status', $order->id) }}" method="POST" class="inline-block">
+                                        @csrf
+                                        <select name="payment_status" onchange="this.form.submit()" class="text-[10px] px-2 py-1 border border-stone-300 rounded-lg bg-white font-semibold text-stone-800">
+                                            <option value="pending" {{ $order->payment_status === 'pending' ? 'selected' : '' }}>Pay: Pending</option>
+                                            <option value="verified" {{ $order->payment_status === 'verified' ? 'selected' : '' }}>Pay: Verified</option>
+                                            <option value="paid" {{ $order->payment_status === 'paid' ? 'selected' : '' }}>Pay: Paid</option>
+                                            <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Pay: Failed</option>
+                                        </select>
+                                    </form>
+                                    @if($order->payment_reference)
+                                        <div class="text-[10px] font-mono text-stone-600">UTR: {{ $order->payment_reference }}</div>
+                                    @endif
+                                    @if($order->payment_proof)
+                                        <a href="{{ route('admin.orders.payment_proof', $order->id) }}" target="_blank" class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald_theme-700 hover:underline">
+                                            <i class="fa-regular fa-image"></i> View Proof
+                                        </a>
+                                    @endif
                                 </td>
                                 <td class="py-3.5 font-serif font-bold text-base text-stone-950">
                                     {{ $order->formatted_total }}
+                                    @if((float) $order->advance_paid > 0)
+                                        <div class="text-[10px] font-sans font-semibold text-emerald-700">Adv: ₹{{ number_format($order->advance_paid) }}</div>
+                                    @endif
                                 </td>
                                 <td class="py-3.5">
                                     <span class="px-2.5 py-1 rounded-full text-[10px] font-bold {{ $order->status_badge }}">
@@ -115,12 +204,12 @@
                                 </td>
                                 <td class="py-3.5 text-right">
                                     <div class="inline-flex items-center gap-2">
-                                        @if($order->payment_status !== 'paid')
-                                            <form action="{{ route('admin.orders.confirm_payment', $order->id) }}" method="POST" onsubmit="return confirm('Confirm payment received for Order #{{ $order->order_number }}?');">
+                                        @if(!in_array($order->payment_status, ['paid', 'verified']))
+                                            <form action="{{ route('admin.orders.confirm_payment', $order->id) }}" method="POST" onsubmit="return confirm('Verify payment received for Order #{{ $order->order_number }}?');">
                                                 @csrf
-                                                <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald_theme-700 hover:bg-emerald_theme-800 text-white font-bold inline-flex items-center gap-1.5 transition-colors shadow-sm" title="Confirm Payment Manually">
+                                                <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald_theme-700 hover:bg-emerald_theme-800 text-white font-bold inline-flex items-center gap-1.5 transition-colors shadow-sm" title="Verify Payment Manually">
                                                     <i class="fa-solid fa-check-double"></i>
-                                                    <span>Confirm Paid</span>
+                                                    <span>Verify Payment</span>
                                                 </button>
                                             </form>
                                         @endif

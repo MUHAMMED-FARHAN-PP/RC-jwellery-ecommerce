@@ -137,9 +137,9 @@
 
     <!-- 1. MAIN HEADER: CHAMPAGNE IVORY CANVAS WITH EDITORIAL CHARCOAL & GOLD BRANDING -->
     <header class="bg-[#FCFBF9]/95 backdrop-blur-md sticky top-0 z-40 border-b border-[#EBE4D8]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="w-full px-3 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-20">
-                <!-- Side Menu Bar Toggle Button (All Screens) -->
+                <!-- Three-Line Menu Button Starting at Far Left Side (All Screens) -->
                 <div class="flex items-center gap-3">
                     <button type="button" @click="sideMenu = true" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#F5F0E8] hover:bg-[#EBE4D8] text-[#003829] border border-[#E5DDD0] transition-colors" title="Open Side Menu" aria-label="Open Side Menu">
                         <i class="fa-solid fa-bars text-base"></i>
@@ -260,6 +260,12 @@
                                 </div>
                                 <a href="{{ auth()->user()->isAdmin() ? route('admin.profile.edit') : route('profile.edit') }}" class="block px-3 py-2 text-[#003829] hover:bg-[#FAF7F2] font-semibold">
                                     <i class="fa-solid fa-user-pen mr-1.5 text-[#A68246]"></i>My Profile (Edit)
+                                </a>
+                                <a href="{{ route('jewellery.my_orders') }}" class="block px-3 py-2 text-[#003829] hover:bg-[#FAF7F2] font-semibold">
+                                    <i class="fa-solid fa-box-open mr-1.5 text-[#A68246]"></i>My Orders
+                                </a>
+                                <a href="{{ route('jewellery.inquiries.index') }}" class="block px-3 py-2 text-[#003829] hover:bg-[#FAF7F2] font-semibold">
+                                    <i class="fa-solid fa-comments mr-1.5 text-[#A68246]"></i>My Inquiries &amp; Chat
                                 </a>
                                 @if(auth()->user()->isAdmin())
                                     <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 text-[#003829] hover:bg-[#FAF7F2] font-bold">
@@ -457,6 +463,21 @@
                             @endif
                         </a>
 
+                        @auth
+                            <a href="{{ route('jewellery.my_orders') }}" class="group flex items-center gap-3 px-2.5 py-2 rounded-xl transition-all {{ request()->routeIs('jewellery.my_orders') ? 'bg-[#00563f] text-white font-bold shadow-sm' : 'text-[#004734] hover:bg-[#FAF7F2] hover:translate-x-0.5' }}">
+                                <span class="w-7 h-7 rounded-lg flex items-center justify-center {{ request()->routeIs('jewellery.my_orders') ? 'bg-white/15 text-gold-300' : 'bg-[#FAF7F2] text-gold-600 border border-[#E8DFD1]' }}">
+                                    <i class="fa-solid fa-box-open text-[11px]"></i>
+                                </span>
+                                <span>My Orders</span>
+                            </a>
+                            <a href="{{ route('jewellery.inquiries.index') }}" class="group flex items-center gap-3 px-2.5 py-2 rounded-xl transition-all {{ request()->routeIs('jewellery.inquiries.*') ? 'bg-[#00563f] text-white font-bold shadow-sm' : 'text-[#004734] hover:bg-[#FAF7F2] hover:translate-x-0.5' }}">
+                                <span class="w-7 h-7 rounded-lg flex items-center justify-center {{ request()->routeIs('jewellery.inquiries.*') ? 'bg-white/15 text-gold-300' : 'bg-[#FAF7F2] text-gold-600 border border-[#E8DFD1]' }}">
+                                    <i class="fa-solid fa-comments text-[11px]"></i>
+                                </span>
+                                <span>My Inquiries &amp; Chat</span>
+                            </a>
+                        @endauth
+
                         @if(auth()->check() && auth()->user()->isAdminOrCollaborator())
                             <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-2.5 py-2 rounded-xl text-gold-900 bg-gold-50 hover:bg-gold-100 border border-gold-300 font-bold transition mt-1">
                                 <span class="w-7 h-7 rounded-lg bg-gold-200/70 text-gold-800 flex items-center justify-center">
@@ -535,7 +556,7 @@
                 ? \App\Models\Collaborator::with('area')->find(session('selected_collaborator_id'))
                 : null;
         @endphp
-        @if($nearestSessionCollab)
+        @if($nearestSessionCollab && !request()->routeIs('jewellery.custom_design'))
             <div id="nearest-shop-banner" class="mt-2 px-4 py-2.5 rounded-xl bg-white border border-[#EBE4D8] flex flex-wrap items-center justify-between gap-2 text-xs shadow-xs">
                 <div class="flex items-center gap-2 text-[#003829]">
                     <i class="fa-solid fa-location-dot text-[#A68246]"></i>

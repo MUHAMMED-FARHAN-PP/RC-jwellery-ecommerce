@@ -213,8 +213,11 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
         $this->assertEquals('completed', $eval->status);
         $this->assertEquals((float) $eval->total_exchange_value, (float) $comm->fresh()->gross_amount);
 
-        // Admin/Collaborator viewing storefront does NOT see nearest-shop banner
-        $this->actingAs($admin)->get(route('jewellery.home'))->assertDontSee('id="nearest-shop-banner"', false);
+        // Admin and Collaborator users are redirected away from customer landing pages to Admin Dashboard
+        $this->actingAs($admin)->get(route('home'))->assertRedirect(route('admin.dashboard'));
+        $this->actingAs($admin)->get(route('jewellery.home'))->assertRedirect(route('admin.dashboard'));
+        $this->actingAs($admin)->get(route('jewellery.products.index'))->assertRedirect(route('admin.dashboard'));
+        $this->actingAs($admin)->get(route('jewellery.custom_design'))->assertRedirect(route('admin.dashboard'));
     }
 
     public function test_customer_enquiry_routes_to_nearest_shop_whatsapp_and_collaborator_inquiries_list(): void
@@ -376,6 +379,7 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
             'quantity' => 1,
         ])->assertRedirect();
 
+        $selectedDate = now()->addDays(15)->format('Y-m-d');
         $placeRes = $this->post(route('jewellery.order.place'), [
             'customer_name' => 'Meera Nair',
             'customer_email' => 'meera@example.com',
@@ -386,13 +390,18 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
             'pincode' => '683101',
             'payment_method' => 'advance_payment',
             'advance_paid' => 15000,
+            'advance_due_date' => $selectedDate,
         ]);
         $placeRes->assertRedirect();
+        $redirectLocation = (string) $placeRes->headers->get('Location');
+        $this->assertStringStartsWith('https://wa.me/919895777888?text=', $redirectLocation);
+        $this->assertStringContainsString('QR%20code%20or%20Bank%20Account', $redirectLocation);
 
         $order = \App\Models\JewelleryOrder::where('customer_name', 'Meera Nair')->firstOrFail();
         $this->assertEquals('advance_payment', $order->payment_method);
         $this->assertEquals(15000.0, (float) $order->advance_paid);
         $this->assertEquals((float) $order->grand_total - 15000.0, (float) $order->balance_due);
+        $this->assertEquals($selectedDate, $order->advance_due_date?->format('Y-m-d'));
         $this->assertEquals($shop->id, $order->collaborator_id);
 
         // Shop user automatically gets the enquiry on their Enquiries page
@@ -406,21 +415,146 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Meera Nair')
             ->assertSee('Aluva Advance Jewels');
+
+        // Before verification, order confirmation page shows pending verification (NOT Order Confirmed)
+        $this->get(route('jewellery.order.confirmation', $order->order_number))
+            ->assertStatus(200)
+            ->assertSee('Payment Verification Pending')
+            ->assertDontSee('Order Confirmed &amp; Placed Successfully', false);
+
+        // Customer submits UTR & payment proof for verification
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $shopQrImg = \Illuminate\Http\UploadedFile::fake()->create('aluva_qr.png', 80, 'image/png');
+        $this->actingAs($shopUser)->post(route('admin.orders.upi_qr'), [
+            'upi_id' => 'aluva@okicici',
+            'upi_qr' => $shopQrImg,
+        ])->assertRedirect();
+
+        $shop->refresh();
+        $this->assertEquals('aluva@okicici', $shop->upi_id);
+        $this->assertNotNull($shop->upi_qr);
+        $this->get(route('jewellery.shop_qr', $shop))->assertStatus(200);
+
+        $waCustomerUrl = \App\Services\WhatsAppNotificationService::customerPaymentQrUrl(
+            $order->customer_phone,
+            $order->customer_name,
+            $order->order_number,
+            (float) $order->grand_total,
+            'Jewellery Order',
+            $order
+        );
+        $this->assertStringContainsString('aluva%40okicici', $waCustomerUrl);
+        $this->assertStringContainsString(rawurlencode(route('jewellery.shop_qr', $shop)), $waCustomerUrl);
+
+        $proofImg = \Illuminate\Http\UploadedFile::fake()->create('upi_receipt.jpg', 100, 'image/jpeg');
+        $this->post(route('jewellery.order.submit_payment', $order->order_number), [
+            'payment_reference' => 'UTR-99887766',
+            'payment_proof' => $proofImg,
+        ])->assertRedirect();
+
+        $order->refresh();
+        $this->assertEquals('UTR-99887766', $order->payment_reference);
+        $this->assertNotNull($order->payment_proof);
+
+        // Seller sees UTR + proof, Advance Pending status, and verifies payment
+        $this->actingAs($shopUser)->get(route('admin.orders.index'))
+            ->assertStatus(200)
+            ->assertSee('UTR-99887766')
+            ->assertSee('View Proof')
+            ->assertSee('Advance Status: Advance Pending')
+            ->assertSee('Advance Payment')
+            ->assertSee('Verify Payment');
+
+        $this->actingAs($shopUser)->get(route('admin.orders.payment_proof', $order->id))
+            ->assertStatus(200);
+
+        $this->actingAs($shopUser)->post(route('admin.orders.confirm_payment', $order->id), [
+            'payment_reference' => 'UTR-99887766',
+        ])->assertRedirect();
+
+        $order->refresh();
+        $this->assertEquals('verified', $order->payment_status);
+        $this->assertEquals('confirmed', $order->order_status);
+
+        // Admin Orders & Dashboard show Advance Verified & Payment Status
+        $this->actingAs($shopUser)->get(route('admin.orders.index'))
+            ->assertStatus(200)
+            ->assertSee('Advance Status: Advance Verified');
+
+        // Super Admin sees Seller / Shop name on Customer Orders & Dashboard
+        $this->actingAs($admin)->get(route('admin.orders.index'))
+            ->assertStatus(200)
+            ->assertSee('Seller / Shop')
+            ->assertSee('Aluva Advance Jewels');
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Seller: Aluva Advance Jewels');
+
+        $this->actingAs($shopUser)->get(route('admin.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Pay: Verified')
+            ->assertSee('Adv: ₹15,000 (Verified)');
+
+        // Inline payment_status update works without requiring order_status
+        $this->actingAs($shopUser)->post(route('admin.orders.status', $order->id), [
+            'payment_status' => 'paid',
+        ])->assertRedirect();
+        $order->refresh();
+        $this->assertEquals('paid', $order->payment_status);
+
+        $this->get(route('jewellery.order.confirmation', $order->order_number))
+            ->assertStatus(200)
+            ->assertSee('Order Confirmed &amp; Placed Successfully', false)
+            ->assertSee('Payment Verified');
+
+        // Customer My Orders page shows their order and hides other users' orders
+        $customerUser = User::factory()->create(['role' => 'user', 'email' => 'meera@example.com']);
+        $otherUser = User::factory()->create(['role' => 'user', 'email' => 'other@example.com']);
+
+        $this->actingAs($customerUser)->get(route('jewellery.my_orders'))
+            ->assertStatus(200)
+            ->assertSee($order->order_number)
+            ->assertSee('Order Confirmed (Payment Verified)');
+
+        $this->actingAs($otherUser)->get(route('jewellery.my_orders'))
+            ->assertStatus(200)
+            ->assertDontSee($order->order_number);
     }
 
     public function test_custom_jewellery_design_with_image_goes_to_super_admin_inquiries(): void
     {
+        KeralaArea::ensureSeeded();
         $admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
+        $area = KeralaArea::firstOrFail();
+        $shopUser = User::factory()->create(['role' => 'collaborator', 'is_active' => true]);
+        $shop = Collaborator::create([
+            'user_id' => $shopUser->id,
+            'area_id' => $area->id,
+            'shop_name' => 'Hidden Shop On Custom Page',
+            'phone' => '9895777888',
+            'whatsapp_number' => '919895777888',
+            'latitude' => $area->latitude,
+            'longitude' => $area->longitude,
+            'service_radius_km' => 15,
+            'commission_percent' => 2.0,
+            'is_active' => true,
+        ]);
 
-        $this->get(route('jewellery.custom_design'))
+        // Even with a selected partner shop in session, customise page must NOT show the shop banner/list
+        $this->withSession(['selected_collaborator_id' => $shop->id])
+            ->get(route('jewellery.custom_design'))
             ->assertStatus(200)
-            ->assertSee('Customize Your Jewellery With Your Preferred Image');
+            ->assertSee('Customize Your Jewellery With Your Preferred Image')
+            ->assertDontSee('Hidden Shop On Custom Page');
 
         \Illuminate\Support\Facades\Storage::fake('public');
         $fakeImage = \Illuminate\Http\UploadedFile::fake()->create('custom_necklace.jpg', 120, 'image/jpeg');
 
         $res = $this->post(route('jewellery.inquiry.store'), [
             'inquiry_type' => 'custom_design',
+            'preferred_reply_channel' => 'in_house_chat',
+            'collaborator_id' => $shop->id,
             'name' => 'Divya Krishnan',
             'phone' => '9847112233',
             'preferred_purity' => '22K',
@@ -428,15 +562,101 @@ class KeralaCollaboratorAndCommissionTest extends TestCase
             'message' => 'Please craft this antique bridal haram',
             'reference_image' => $fakeImage,
         ]);
-        $res->assertRedirect();
-
         $inquiry = \App\Models\JewelleryInquiry::where('name', 'Divya Krishnan')->firstOrFail();
+        $res->assertRedirect(route('jewellery.inquiries.chat', $inquiry->id));
         $this->assertNull($inquiry->collaborator_id);
         $this->assertNotNull($inquiry->reference_image);
+        $this->assertEquals('in_house_chat', $inquiry->preferred_reply_channel);
 
+        // Collaborator must NOT see custom design image or enquiry
+        $this->actingAs($shopUser)->get(route('admin.inquiries.index'))
+            ->assertStatus(200)
+            ->assertDontSee('Divya Krishnan')
+            ->assertDontSee('View Design Image');
+
+        // Only Super Admin sees the custom design image, In-House Chat & WhatsApp options
         $this->actingAs($admin)->get(route('admin.inquiries.index'))
             ->assertStatus(200)
             ->assertSee('Divya Krishnan')
-            ->assertSee('View Design Image');
+            ->assertSee('View Design Image')
+            ->assertSee('In-House Chat (1)')
+            ->assertSee('WhatsApp');
+
+        // Super Admin can open the uploaded design image; collaborator gets 403
+        $this->actingAs($admin)->get(route('admin.inquiries.design_image', $inquiry))
+            ->assertStatus(200);
+        $this->actingAs($shopUser)->get(route('admin.inquiries.design_image', $inquiry))
+            ->assertStatus(403);
+
+        // Super Admin replies via In-House Chat
+        $this->actingAs($admin)->get(route('admin.inquiries.chat', $inquiry))
+            ->assertStatus(200)
+            ->assertSee('Reply via WhatsApp');
+
+        $this->actingAs($admin)->post(route('admin.inquiries.reply', $inquiry), [
+            'message' => 'We can craft this haram in 24g 22K gold within 12 days.',
+        ])->assertRedirect();
+
+        $inquiry->refresh();
+        $this->assertEquals('responded', $inquiry->status);
+
+        // Customer sees Super Admin's reply in In-House Chat, can view their design image, and can reply back
+        auth()->logout();
+        $this->withSession(['recent_inquiry_ids' => [$inquiry->id]])
+            ->get(route('jewellery.inquiries.design_image', $inquiry))
+            ->assertStatus(200);
+
+        $this->withSession(['recent_inquiry_ids' => [$inquiry->id]])
+            ->get(route('jewellery.inquiries.chat', $inquiry))
+            ->assertStatus(200)
+            ->assertSee('We can craft this haram in 24g 22K gold within 12 days.')
+            ->assertSee(route('jewellery.inquiries.design_image', $inquiry))
+            ->assertSee('Continue on WhatsApp');
+
+        $this->withSession(['recent_inquiry_ids' => [$inquiry->id]])
+            ->post(route('jewellery.inquiries.reply', $inquiry), [
+                'message' => 'Great! Please proceed with the quote.',
+            ])->assertRedirect();
+
+        $this->assertEquals(3, $inquiry->messages()->count());
+
+        // Recently replied chat appears first on the customer's /my-inquiries list
+        $custUser = User::factory()->create(['role' => 'user', 'email' => 'divya@example.com']);
+        $olderInq = \App\Models\JewelleryInquiry::create([
+            'user_id' => $custUser->id,
+            'name' => 'Divya Krishnan',
+            'phone' => '9847112233',
+            'email' => 'divya@example.com',
+            'inquiry_type' => 'custom_design',
+            'preferred_reply_channel' => 'in_house_chat',
+            'message' => 'Older custom ring',
+            'status' => 'new',
+        ]);
+        $newerInq = \App\Models\JewelleryInquiry::create([
+            'user_id' => $custUser->id,
+            'name' => 'Divya Krishnan',
+            'phone' => '9847112233',
+            'email' => 'divya@example.com',
+            'inquiry_type' => 'custom_design',
+            'preferred_reply_channel' => 'in_house_chat',
+            'message' => 'Newer custom bangle',
+            'status' => 'new',
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('jewellery_inquiries')
+            ->where('id', $olderInq->id)
+            ->update(['created_at' => now()->subDays(2), 'updated_at' => now()->subDays(2)]);
+        \Illuminate\Support\Facades\DB::table('jewellery_inquiries')
+            ->where('id', $newerInq->id)
+            ->update(['created_at' => now()->subHour(), 'updated_at' => now()->subHour()]);
+
+        // Reply on the older inquiry so it becomes the most recently replied chat
+        $this->actingAs($admin)->post(route('admin.inquiries.reply', $olderInq), [
+            'message' => 'Updated quote for your older custom ring!',
+        ])->assertRedirect();
+
+        $listRes = $this->actingAs($custUser)->get(route('jewellery.inquiries.index'));
+        $listRes->assertStatus(200);
+        $listRes->assertSeeInOrder(['Older custom ring', 'Newer custom bangle']);
     }
 }

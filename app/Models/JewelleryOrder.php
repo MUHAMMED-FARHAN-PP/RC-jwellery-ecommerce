@@ -36,6 +36,7 @@ class JewelleryOrder extends Model
         'grand_total',
         'advance_paid',
         'balance_due',
+        'advance_due_date',
         'notes',
     ];
 
@@ -51,6 +52,7 @@ class JewelleryOrder extends Model
             'grand_total' => 'decimal:2',
             'advance_paid' => 'decimal:2',
             'balance_due' => 'decimal:2',
+            'advance_due_date' => 'date',
         ];
     }
 

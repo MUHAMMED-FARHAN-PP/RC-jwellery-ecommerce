@@ -63,6 +63,9 @@
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-700">
                                         {{ ucfirst(str_replace('_', ' ', $inq->inquiry_type)) }}
                                     </span>
+                                    <div class="text-[10px] mt-1 font-semibold {{ ($inq->preferred_reply_channel ?? 'in_house_chat') === 'in_house_chat' ? 'text-[#00563f]' : 'text-emerald-700' }}">
+                                        Prefers: {{ ($inq->preferred_reply_channel ?? 'in_house_chat') === 'in_house_chat' ? 'In-House Chat' : 'WhatsApp' }}
+                                    </div>
                                 </td>
                                 <td class="py-3.5">
                                     @if($inq->item)
@@ -94,18 +97,32 @@
                                     </span>
                                 </td>
                                 <td class="py-3.5 text-right">
-                                    <form action="{{ route('admin.inquiries.update', $inq->id) }}" method="POST" class="inline-flex items-center gap-1.5">
-                                        @csrf
-                                        <select name="status" class="text-[11px] px-2 py-1 border border-stone-300 rounded-lg bg-white">
-                                            <option value="new" {{ $inq->status === 'new' ? 'selected' : '' }}>New</option>
-                                            <option value="in_progress" {{ $inq->status === 'in_progress' ? 'selected' : '' }}>In Progress</option>
-                                            <option value="responded" {{ $inq->status === 'responded' ? 'selected' : '' }}>Responded</option>
-                                            <option value="closed" {{ $inq->status === 'closed' ? 'selected' : '' }}>Closed</option>
-                                        </select>
-                                        <button type="submit" class="p-1 px-2 bg-stone-900 text-white rounded-lg text-[10px] font-bold hover:bg-gold-600 hover:text-stone-950 transition-colors">
-                                            Save
-                                        </button>
-                                    </form>
+                                    <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                        <a href="{{ route('admin.inquiries.chat', $inq->id) }}" class="px-2.5 py-1.5 rounded-lg bg-[#003829] hover:bg-[#00563f] text-white text-[10px] font-bold inline-flex items-center gap-1 transition-colors" title="Reply via In-House Chat">
+                                            <i class="fa-solid fa-comments"></i>
+                                            <span>In-House Chat ({{ $inq->messages_count ?? 0 }})</span>
+                                        </a>
+                                        @php
+                                            $cleanInqPhone = preg_replace('/[^0-9]/', '', (string) $inq->phone);
+                                            $waInqPhone = strlen($cleanInqPhone) === 10 ? '91' . $cleanInqPhone : $cleanInqPhone;
+                                        @endphp
+                                        <a href="https://wa.me/{{ $waInqPhone }}?text={{ rawurlencode("Hello {$inq->name}, regarding your inquiry (#{$inq->id}): ") }}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white text-[10px] font-bold inline-flex items-center gap-1 transition-colors" title="Reply via WhatsApp">
+                                            <i class="fa-brands fa-whatsapp"></i>
+                                            <span>WhatsApp</span>
+                                        </a>
+                                        <form action="{{ route('admin.inquiries.update', $inq->id) }}" method="POST" class="inline-flex items-center gap-1">
+                                            @csrf
+                                            <select name="status" class="text-[11px] px-2 py-1 border border-stone-300 rounded-lg bg-white">
+                                                <option value="new" {{ $inq->status === 'new' ? 'selected' : '' }}>New</option>
+                                                <option value="in_progress" {{ $inq->status === 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                                                <option value="responded" {{ $inq->status === 'responded' ? 'selected' : '' }}>Responded</option>
+                                                <option value="closed" {{ $inq->status === 'closed' ? 'selected' : '' }}>Closed</option>
+                                            </select>
+                                            <button type="submit" class="p-1 px-2 bg-stone-900 text-white rounded-lg text-[10px] font-bold hover:bg-gold-600 hover:text-stone-950 transition-colors">
+                                                Save
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach

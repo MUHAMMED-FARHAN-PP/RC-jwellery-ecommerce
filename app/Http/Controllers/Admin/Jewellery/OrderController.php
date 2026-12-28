@@ -7,7 +7,9 @@ use App\Models\JewelleryOrder;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
@@ -16,7 +18,7 @@ class OrderController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = JewelleryOrder::with('items.item.category')->latest();
+        $query = JewelleryOrder::with(['items.item.category', 'collaborator.area'])->latest();
 
         $user = auth()->user();
         if ($user && $user->isCollaborator()) {
@@ -26,6 +28,14 @@ class OrderController extends Controller
 
         if ($request->filled('status')) {
             $query->where('order_status', $request->input('status'));
+        }
+
+        if ($request->filled('payment_status')) {
+            $query->where('payment_status', $request->input('payment_status'));
+        }
+
+        if ($request->filled('payment_method')) {
+            $query->where('payment_method', $request->input('payment_method'));
         }
 
         if ($request->filled('search')) {
@@ -55,12 +65,29 @@ class OrderController extends Controller
             'crafting' => (clone $baseCountQuery)->where('order_status', 'crafting')->count(),
             'dispatched' => (clone $baseCountQuery)->where('order_status', 'dispatched')->count(),
             'delivered' => (clone $baseCountQuery)->where('order_status', 'delivered')->count(),
+            'advance' => (clone $baseCountQuery)->where('payment_method', 'advance_payment')->count(),
+            'payment_pending' => (clone $baseCountQuery)->where('payment_status', 'pending')->count(),
         ];
 
-        $upiId = Setting::get('upi_id', 'rcjewellery@okhdfcbank');
-        $upiQr = Setting::get('upi_qr', '');
+        if ($user && $user->isCollaborator() && $user->collaboratorProfile) {
+            $collab = $user->collaboratorProfile;
+            $upiId = (string) ($collab->upi_id ?? '');
+            $upiQr = (string) ($collab->upi_qr ?? '');
+            $upiQrUrl = $collab->upi_qr_url;
+            $qrOwnerLabel = $collab->shop_name;
+        } else {
+            $upiId = (string) Setting::get('upi_id', 'rcjewellery@okhdfcbank');
+            $upiQr = (string) Setting::get('upi_qr', '');
+            $upiQrUrl = null;
+            if (!empty($upiQr)) {
+                $upiQrUrl = str_starts_with($upiQr, 'uploads/')
+                    ? asset($upiQr)
+                    : route('jewellery.store_qr');
+            }
+            $qrOwnerLabel = 'Main Store';
+        }
 
-        return view('admin.jewellery.orders.index', compact('orders', 'counts', 'upiId', 'upiQr'));
+        return view('admin.jewellery.orders.index', compact('orders', 'counts', 'upiId', 'upiQr', 'upiQrUrl', 'qrOwnerLabel'));
     }
 
     /**
@@ -73,7 +100,7 @@ class OrderController extends Controller
             abort(403, 'You can only view orders belonging to your own shop.');
         }
 
-        $order->load(['items.item.category', 'user']);
+        $order->load(['items.item.category', 'user', 'collaborator.area']);
 
         return view('admin.jewellery.orders.show', compact('order'));
     }
@@ -89,55 +116,102 @@ class OrderController extends Controller
         }
 
         $validated = $request->validate([
-            'order_status' => 'required|in:pending,confirmed,crafting,dispatched,delivered,cancelled',
+            'order_status' => 'nullable|in:pending,confirmed,crafting,dispatched,delivered,cancelled',
             'payment_status' => 'nullable|in:pending,paid,verified,failed',
         ]);
 
-        $order->update($validated);
+        $updateData = array_filter($validated, fn ($v) => $v !== null);
+        if (in_array($updateData['payment_status'] ?? null, ['paid', 'verified'], true) && $order->order_status === 'pending' && empty($updateData['order_status'])) {
+            $updateData['order_status'] = 'confirmed';
+        }
 
-        return redirect()->back()->with('success', "Order #{$order->order_number} status updated to " . ucfirst($validated['order_status']));
+        $order->update($updateData);
+
+        return redirect()->back()->with('success', "Order #{$order->order_number} status updated.");
     }
 
     /**
-     * Manually confirm payment received by Admin for a customer order.
+     * Manually verify & confirm payment received by Admin or Seller for a customer order.
      */
-    public function confirmPayment(JewelleryOrder $order): RedirectResponse
+    public function confirmPayment(Request $request, JewelleryOrder $order): RedirectResponse
     {
         $user = auth()->user();
         if ($user && $user->isCollaborator() && $order->collaborator_id !== ($user->collaboratorProfile?->id ?? 0)) {
-            abort(403, 'You can only confirm payment for orders belonging to your own shop.');
+            abort(403, 'You can only verify payment for orders belonging to your own shop.');
         }
 
-        $order->update([
-            'payment_status' => 'paid',
-            'order_status' => $order->order_status === 'pending' ? 'confirmed' : $order->order_status,
+        $validated = $request->validate([
+            'payment_reference' => 'nullable|string|max:100',
         ]);
 
-        return redirect()->back()->with('success', "Payment manually confirmed for Order #{$order->order_number}.");
+        $updateData = [
+            'payment_status' => 'verified',
+            'order_status' => $order->order_status === 'pending' ? 'confirmed' : $order->order_status,
+        ];
+
+        if (!empty($validated['payment_reference'])) {
+            $updateData['payment_reference'] = trim($validated['payment_reference']);
+        }
+
+        $order->update($updateData);
+
+        return redirect()->back()->with('success', "Payment verified for Order #{$order->order_number}.");
     }
 
     /**
-     * Save UPI ID and Payment QR Code for direct customer WhatsApp dispatch.
+     * Stream uploaded customer payment screenshot to Super Admin or owning shop.
+     */
+    public function paymentProof(JewelleryOrder $order): StreamedResponse
+    {
+        $user = auth()->user();
+        if ($user && $user->isCollaborator() && $order->collaborator_id !== ($user->collaboratorProfile?->id ?? 0)) {
+            abort(403, 'You can only view payment proofs for orders belonging to your own shop.');
+        }
+
+        if (!$order->payment_proof || !Storage::disk('public')->exists($order->payment_proof)) {
+            abort(404);
+        }
+
+        return Storage::disk('public')->response($order->payment_proof);
+    }
+
+    /**
+     * Save UPI ID and Payment QR Code per shop (or Main Store for Super Admin).
      */
     public function updateUpiQr(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'upi_id' => ['required', 'string', 'max:100'],
-            'upi_qr' => ['nullable', 'image', 'max:2048'],
+            'upi_id' => ['nullable', 'string', 'max:120'],
+            'upi_qr' => ['nullable', 'image', 'max:4096'],
             'remove_qr' => ['nullable', 'boolean'],
         ]);
 
-        Setting::set('upi_id', trim($validated['upi_id']));
+        $user = auth()->user();
+        $upiId = trim((string) ($validated['upi_id'] ?? ''));
+
+        if ($user && $user->isCollaborator() && $user->collaboratorProfile) {
+            $collab = $user->collaboratorProfile;
+            $updateData = ['upi_id' => $upiId ?: null];
+
+            if ($request->boolean('remove_qr')) {
+                $updateData['upi_qr'] = null;
+            } elseif ($request->hasFile('upi_qr')) {
+                $updateData['upi_qr'] = $request->file('upi_qr')->store('shop_qrs', 'public');
+            }
+
+            $collab->update($updateData);
+
+            return redirect()->back()->with('success', "{$collab->shop_name} UPI ID and Payment QR updated! Ready to share on WhatsApp.");
+        }
+
+        Setting::set('upi_id', $upiId);
 
         if ($request->boolean('remove_qr')) {
             Setting::set('upi_qr', '');
         } elseif ($request->hasFile('upi_qr')) {
-            $file = $request->file('upi_qr');
-            $filename = 'upi_qr_' . time() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('uploads'), $filename);
-            Setting::set('upi_qr', 'uploads/' . $filename);
+            Setting::set('upi_qr', $request->file('upi_qr')->store('shop_qrs', 'public'));
         }
 
-        return redirect()->back()->with('success', 'UPI ID and Payment QR Code updated. Ready to send to customers on WhatsApp!');
+        return redirect()->back()->with('success', 'Main Store UPI ID and Payment QR Code updated. Ready to send to customers on WhatsApp!');
     }
 }

@@ -5,18 +5,34 @@
 @section('content')
 <div class="py-12 bg-[#FAF7F2] min-h-screen text-[#00281e]">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Success Banner -->
+        @php
+            $isPaymentVerified = in_array($order->payment_status, ['paid', 'verified']);
+        @endphp
+        <!-- Order Status Banner -->
         <div class="text-center mb-8">
-            <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-[#00563f] text-3xl mb-3 shadow">
-                <i class="fa-solid fa-check"></i>
-            </div>
-            <span class="text-xs font-bold text-[#00563f] tracking-widest uppercase">Order Confirmed</span>
-            <h1 class="font-serif text-3xl font-bold text-[#00281e] mt-1">
-                Thank You For Your Order!
-            </h1>
-            <p class="text-xs sm:text-sm text-[#4a5f54] mt-1">
-                Your jewellery order <strong class="text-[#00563f]">#{{ $order->order_number }}</strong> has been placed and today's gold rate has been locked.
-            </p>
+            @if($isPaymentVerified)
+                <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-[#00563f] text-3xl mb-3 shadow">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <span class="text-xs font-bold text-[#00563f] tracking-widest uppercase">Order Confirmed &amp; Placed Successfully</span>
+                <h1 class="font-serif text-3xl font-bold text-[#00281e] mt-1">
+                    Thank You For Your Order!
+                </h1>
+                <p class="text-xs sm:text-sm text-[#4a5f54] mt-1">
+                    Your payment has been verified and your jewellery order <strong class="text-[#00563f]">#{{ $order->order_number }}</strong> has been placed successfully with today's gold rate locked.
+                </p>
+            @else
+                <div class="w-16 h-16 mx-auto rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700 text-3xl mb-3 shadow">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+                <span class="text-xs font-bold text-amber-700 tracking-widest uppercase">Payment Verification Pending</span>
+                <h1 class="font-serif text-3xl font-bold text-[#00281e] mt-1">
+                    Complete Payment to Confirm Your Order
+                </h1>
+                <p class="text-xs sm:text-sm text-[#4a5f54] mt-1">
+                    Your order request <strong class="text-[#00563f]">#{{ $order->order_number }}</strong> has been received. Your order will only be placed as successful once the seller/admin verifies your payment.
+                </p>
+            @endif
         </div>
 
         @include('partials.auto-whatsapp')
@@ -144,8 +160,70 @@
                             <span>Balance Due:</span>
                             <span>₹{{ number_format($order->balance_due, 2) }}</span>
                         </div>
+                        @if($order->advance_due_date)
+                            <div class="flex justify-between sm:w-64 text-[11px] font-semibold text-[#00563f]">
+                                <span>Selected Balance Date:</span>
+                                <span>{{ $order->advance_due_date->format('d M Y') }}</span>
+                            </div>
+                        @endif
                     @endif
                 </div>
+            </div>
+
+            <!-- Payment Verification Box -->
+            <div class="p-5 rounded-2xl border {{ in_array($order->payment_status, ['paid', 'verified']) ? 'bg-emerald-50 border-emerald-300' : 'bg-[#FAF7F2] border-[#E8DFD1]' }} print:hidden space-y-3 text-xs">
+                @if(in_array($order->payment_status, ['paid', 'verified']))
+                    <div class="flex items-center gap-3 text-emerald-900">
+                        <i class="fa-solid fa-circle-check text-emerald-600 text-xl"></i>
+                        <div>
+                            <div class="font-bold text-sm">Payment Verified</div>
+                            <div class="text-[11px] text-emerald-700">
+                                Your payment has been verified by the seller.
+                                @if($order->payment_reference)
+                                    Reference: <strong class="font-mono">{{ $order->payment_reference }}</strong>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @else
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="font-bold text-sm text-[#00281e]">Submit Payment Reference / Proof for Verification</div>
+                            <div class="text-[11px] text-[#556960] mt-0.5">
+                                After paying via QR / Bank Transfer on Seller WhatsApp, enter your UTR / Transaction ID below so the seller can verify your payment.
+                            </div>
+                        </div>
+                        @if($order->payment_reference)
+                            <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold whitespace-nowrap">
+                                Pending Verification
+                            </span>
+                        @endif
+                    </div>
+
+                    @if($order->payment_reference)
+                        <div class="p-3 rounded-xl bg-white border border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                            <span>Submitted UTR / Ref: <strong class="font-mono">{{ $order->payment_reference }}</strong></span>
+                            <span class="text-[11px] text-[#556960]">Awaiting seller confirmation.</span>
+                        </div>
+                    @endif
+
+                    <form action="{{ route('jewellery.order.submit_payment', $order->order_number) }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                        @csrf
+                        <div>
+                            <label class="block font-semibold text-[#00281e] mb-1">UTR / Transaction Reference *</label>
+                            <input type="text" name="payment_reference" required value="{{ old('payment_reference', $order->payment_reference) }}" placeholder="e.g. UTR41234567890" class="w-full px-3 py-2 rounded-xl border border-[#D8CEBC] bg-white font-mono text-[#00281e]">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-[#00281e] mb-1">Payment Screenshot (Optional)</label>
+                            <input type="file" name="payment_proof" accept="image/*" class="w-full px-2.5 py-1.5 rounded-xl border border-[#D8CEBC] bg-white text-[11px] text-[#00281e]">
+                        </div>
+                        <div>
+                            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#003829] hover:bg-[#00563f] text-white font-bold uppercase tracking-wider text-[11px] transition">
+                                Submit for Verification
+                            </button>
+                        </div>
+                    </form>
+                @endif
             </div>
 
             <!-- Hallmark & Verification Guarantee -->

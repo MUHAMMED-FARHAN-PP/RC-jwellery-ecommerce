@@ -269,6 +269,7 @@
                                 <th class="pb-2">Order #</th>
                                 <th class="pb-2">Customer</th>
                                 <th class="pb-2">Total</th>
+                                <th class="pb-2">Payment / Advance</th>
                                 <th class="pb-2">Status</th>
                                 <th class="pb-2 text-right">Action</th>
                             </tr>
@@ -280,8 +281,21 @@
                                     <td class="py-3">
                                         <div class="font-medium text-stone-800">{{ $order->customer_name }}</div>
                                         <div class="text-[10px] text-stone-400">{{ $order->city }}</div>
+                                        @if(auth()->user()?->isAdmin())
+                                            <div class="text-[10px] font-semibold text-[#00563f]">Seller: {{ $order->collaborator?->shop_name ?? 'Main Store' }}</div>
+                                        @endif
                                     </td>
                                     <td class="py-3 font-serif font-bold text-stone-950">{{ $order->formatted_total }}</td>
+                                    <td class="py-3 space-y-0.5">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ in_array($order->payment_status, ['paid', 'verified']) ? 'bg-emerald-100 text-emerald-800' : ($order->payment_status === 'failed' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                                            Pay: {{ ucfirst($order->payment_status) }}
+                                        </span>
+                                        @if($order->payment_method === 'advance_payment' || (float) $order->advance_paid > 0)
+                                            <div class="text-[10px] font-semibold {{ in_array($order->payment_status, ['paid', 'verified']) ? 'text-emerald-700' : 'text-amber-700' }}">
+                                                Adv: ₹{{ number_format($order->advance_paid) }} ({{ in_array($order->payment_status, ['paid', 'verified']) ? 'Verified' : 'Pending' }})
+                                            </div>
+                                        @endif
+                                    </td>
                                     <td class="py-3">
                                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $order->status_badge }}">
                                             {{ ucfirst($order->order_status) }}

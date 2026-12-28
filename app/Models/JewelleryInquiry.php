@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JewelleryInquiry extends Model
 {
@@ -13,10 +14,12 @@ class JewelleryInquiry extends Model
     protected $fillable = [
         'jewellery_item_id',
         'collaborator_id',
+        'user_id',
         'name',
         'phone',
         'email',
         'inquiry_type',
+        'preferred_reply_channel',
         'desired_weight',
         'preferred_purity',
         'message',
@@ -42,6 +45,16 @@ class JewelleryInquiry extends Model
         return $this->belongsTo(Collaborator::class, 'collaborator_id');
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(InquiryMessage::class, 'jewellery_inquiry_id')->orderBy('created_at')->orderBy('id');
+    }
+
     public function getReferenceImageUrlAttribute(): ?string
     {
         if (empty($this->reference_image)) {
@@ -54,6 +67,10 @@ class JewelleryInquiry extends Model
             return asset($this->reference_image);
         }
 
-        return asset('storage/' . $this->reference_image);
+        if (auth()->check() && auth()->user()->isAdminOrCollaborator()) {
+            return route('admin.inquiries.design_image', $this);
+        }
+
+        return route('jewellery.inquiries.design_image', $this);
     }
 }

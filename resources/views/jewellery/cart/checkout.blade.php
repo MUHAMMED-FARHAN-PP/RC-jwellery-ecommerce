@@ -20,6 +20,12 @@
                   baseGrandTotal: {{ (float) $grandTotal }},
                   method: '{{ old('payment_method', 'cod') }}',
                   advancePaid: {{ (float) old('advance_paid', round($grandTotal * 0.20)) }},
+                  advanceDueDate: '{{ old('advance_due_date', now()->addDays(15)->format('Y-m-d')) }}',
+                  setAdvanceDays(days) {
+                      const d = new Date();
+                      d.setDate(d.getDate() + days);
+                      this.advanceDueDate = d.toISOString().split('T')[0];
+                  },
                   get meltingLossGrams() {
                       const net = Math.max(0, (parseFloat(this.exchangeWeight) || 0) - (parseFloat(this.exchangeDeduction) || 0));
                       return net * ((parseFloat(this.exchangeTouch) || 0) / 100) * (this.meltingLossPercent / 100);
@@ -280,8 +286,8 @@
                             </label>
                         </div>
 
-                        <!-- Advance Payment Amount Box -->
-                        <div x-show="method === 'advance_payment'" x-cloak x-transition class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] space-y-3 text-xs">
+                        <!-- Advance Payment Amount & Selective Date Box -->
+                        <div x-show="method === 'advance_payment'" x-cloak x-transition class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] space-y-4 text-xs">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                                 <div>
                                     <label class="block font-bold text-[#00281e] mb-1">Advance Amount to Pay (₹) *</label>
@@ -290,6 +296,35 @@
                                 <div class="p-3 rounded-xl bg-white border border-[#E8DFD1] flex items-center justify-between">
                                     <span class="text-[#556960] font-semibold">Remaining Balance:</span>
                                     <span class="font-serif font-bold text-lg text-[#003829]" x-text="'₹' + remainingBalanceDue.toLocaleString('en-IN')"></span>
+                                </div>
+                            </div>
+
+                            <!-- Selective Balance / Pickup Date -->
+                            <div class="pt-3 border-t border-dashed border-[#D8CEBC] space-y-2.5">
+                                <label class="block font-bold text-[#00281e]">
+                                    Select Balance Payment / Pickup Date *
+                                </label>
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach([7 => '7 Days', 15 => '15 Days', 30 => '30 Days', 45 => '45 Days'] as $days => $label)
+                                        @php $chipDate = now()->addDays($days)->format('Y-m-d'); @endphp
+                                        <button type="button" @click="setAdvanceDays({{ $days }})"
+                                                :class="advanceDueDate === '{{ $chipDate }}' ? 'bg-[#003829] text-white border-[#003829]' : 'bg-white text-[#003829] border-[#D8CEBC] hover:border-[#00563f]'"
+                                                class="px-3 py-1.5 rounded-lg border font-semibold text-[11px] transition">
+                                            {{ $label }} ({{ now()->addDays($days)->format('d M') }})
+                                        </button>
+                                    @endforeach
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                                    <div>
+                                        <input type="date" name="advance_due_date" x-model="advanceDueDate"
+                                               min="{{ now()->format('Y-m-d') }}" max="{{ now()->addDays(90)->format('Y-m-d') }}"
+                                               :disabled="method !== 'advance_payment'" :required="method === 'advance_payment'"
+                                               class="w-full px-3.5 py-2 rounded-xl border border-[#D8CEBC] bg-white font-semibold text-[#003829]">
+                                    </div>
+                                    <div class="text-[11px] text-[#00563f] flex items-center gap-1.5">
+                                        <i class="fa-brands fa-whatsapp text-[#25D366] text-sm"></i>
+                                        <span>Placing order will redirect to Seller's WhatsApp to share QR / Bank Account for advance payment.</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>

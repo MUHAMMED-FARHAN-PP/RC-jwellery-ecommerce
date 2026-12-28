@@ -15,21 +15,31 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 // ==========================================
-// CUSTOMER JEWELLERY STOREFRONT
+// CUSTOMER JEWELLERY STOREFRONT (Admins & Collaborators redirected to Admin Panel)
 // ==========================================
 
-Route::get('/', [JewelleryHomeController::class, 'index'])->name('home');
-Route::get('/jewellery', [JewelleryHomeController::class, 'index'])->name('jewellery.home');
-Route::get('/shop', [JewelleryProductController::class, 'index'])->name('jewellery.products.index');
-Route::get('/nearest-jewellers', [NearestShopController::class, 'index'])->name('jewellery.nearest_shops.index');
-Route::post('/nearest-jewellers/select', [NearestShopController::class, 'selectCollaborator'])->name('jewellery.nearest_shops.select');
-Route::get('/custom-jewellery', [JewelleryInquiryController::class, 'create'])->name('jewellery.custom_design');
-Route::post('/api/customer-location', [NearestShopController::class, 'setCustomerLocation'])->name('jewellery.customer_location.set');
-Route::get('/category/{slug}', [JewelleryProductController::class, 'category'])->name('jewellery.category.show');
-Route::get('/product/{slug}', [JewelleryProductController::class, 'show'])->name('jewellery.products.show');
+Route::middleware([\App\Http\Middleware\CustomerOnlyMiddleware::class])->group(function () {
+    Route::get('/', [JewelleryHomeController::class, 'index'])->name('home');
+    Route::get('/jewellery', [JewelleryHomeController::class, 'index'])->name('jewellery.home');
+    Route::get('/shop', [JewelleryProductController::class, 'index'])->name('jewellery.products.index');
+    Route::get('/nearest-jewellers', [NearestShopController::class, 'index'])->name('jewellery.nearest_shops.index');
+    Route::get('/custom-jewellery', [JewelleryInquiryController::class, 'create'])->name('jewellery.custom_design');
+    Route::get('/category/{slug}', [JewelleryProductController::class, 'category'])->name('jewellery.category.show');
+    Route::get('/product/{slug}', [JewelleryProductController::class, 'show'])->name('jewellery.products.show');
+    Route::get('/calculator', [JewelleryHomeController::class, 'calculator'])->name('jewellery.calculator');
+    Route::get('/cash-cutting-scheme', [CashCuttingController::class, 'index'])->name('jewellery.cash_cutting.index');
+    Route::get('/old-gold-calculator', [OldGoldController::class, 'index'])->name('jewellery.old_gold.index');
+    Route::get('/cart', [JewelleryCartController::class, 'index'])->name('jewellery.cart');
+    Route::get('/checkout', [JewelleryCartController::class, 'checkout'])->name('jewellery.checkout');
+    Route::middleware('auth')->get('/my-orders', [JewelleryCartController::class, 'myOrders'])->name('jewellery.my_orders');
+    Route::middleware('auth')->get('/my-inquiries', [JewelleryInquiryController::class, 'myInquiries'])->name('jewellery.inquiries.index');
+    Route::get('/my-inquiries/{inquiry}', [JewelleryInquiryController::class, 'chat'])->name('jewellery.inquiries.chat');
+    Route::get('/my-inquiries/{inquiry}/design-image', [JewelleryInquiryController::class, 'designImage'])->name('jewellery.inquiries.design_image');
+    Route::post('/my-inquiries/{inquiry}/reply', [JewelleryInquiryController::class, 'reply'])->name('jewellery.inquiries.reply');
+});
 
-// Live Gold Price Calculator & Dynamic Pricing API
-Route::get('/calculator', [JewelleryHomeController::class, 'calculator'])->name('jewellery.calculator');
+Route::post('/nearest-jewellers/select', [NearestShopController::class, 'selectCollaborator'])->name('jewellery.nearest_shops.select');
+Route::post('/api/customer-location', [NearestShopController::class, 'setCustomerLocation'])->name('jewellery.customer_location.set');
 Route::post('/api/calculator/estimate', [JewelleryHomeController::class, 'calculatePriceAjax'])->name('jewellery.calculator.ajax');
 
 // Kerala Gold Rate JSON API (Standard ponn.in / AKGSMA Open Format)
@@ -50,24 +60,23 @@ Route::post('/investment-scheme/find-passbook', [InvestmentSchemeController::cla
 */
 
 // 2. 24K CASH CUTTING SCHEME
-Route::get('/cash-cutting-scheme', [CashCuttingController::class, 'index'])->name('jewellery.cash_cutting.index');
 Route::post('/cash-cutting-scheme/book', [CashCuttingController::class, 'book'])->name('jewellery.cash_cutting.book');
 Route::get('/cash-cutting-scheme/voucher/{bookingNumber}', [CashCuttingController::class, 'voucher'])->name('jewellery.cash_cutting.voucher');
 Route::post('/api/cash-cutting/estimate', [CashCuttingController::class, 'calculateAjax'])->name('jewellery.cash_cutting.ajax');
 
 // 3. OLD GOLD RATE CALCULATION & EXCHANGE
-Route::get('/old-gold-calculator', [OldGoldController::class, 'index'])->name('jewellery.old_gold.index');
 Route::post('/old-gold/submit-request', [OldGoldController::class, 'submitRequest'])->name('jewellery.old_gold.submit');
 Route::post('/api/old-gold/estimate', [OldGoldController::class, 'calculateAjax'])->name('jewellery.old_gold.ajax');
 
 // Shopping Cart & Checkout
-Route::get('/cart', [JewelleryCartController::class, 'index'])->name('jewellery.cart');
 Route::post('/cart/add', [JewelleryCartController::class, 'add'])->name('jewellery.cart.add');
 Route::post('/cart/update', [JewelleryCartController::class, 'update'])->name('jewellery.cart.update');
 Route::delete('/cart/remove/{id}', [JewelleryCartController::class, 'remove'])->name('jewellery.cart.remove');
-Route::get('/checkout', [JewelleryCartController::class, 'checkout'])->name('jewellery.checkout');
 Route::post('/checkout/place-order', [JewelleryCartController::class, 'placeOrder'])->name('jewellery.order.place');
 Route::get('/order-confirmation/{orderNumber}', [JewelleryCartController::class, 'orderConfirmation'])->name('jewellery.order.confirmation');
+Route::post('/order-confirmation/{orderNumber}/submit-payment', [JewelleryCartController::class, 'submitPaymentProof'])->name('jewellery.order.submit_payment');
+Route::get('/shop-qr/{collaborator}', [JewelleryCartController::class, 'shopQr'])->name('jewellery.shop_qr');
+Route::get('/store-qr', [JewelleryCartController::class, 'storeQr'])->name('jewellery.store_qr');
 
 // Inquiries / Custom Quotes
 Route::post('/inquiry/submit', [JewelleryInquiryController::class, 'store'])->name('jewellery.inquiry.store');
@@ -107,9 +116,14 @@ Route::prefix('admin')->name('admin.')->middleware(['role:admin,collaborator'])-
     Route::get('/orders/{order}', [AdminJewellery\OrderController::class, 'show'])->name('orders.show');
     Route::post('/orders/{order}/status', [AdminJewellery\OrderController::class, 'updateStatus'])->name('orders.status');
     Route::post('/orders/{order}/confirm-payment', [AdminJewellery\OrderController::class, 'confirmPayment'])->name('orders.confirm_payment');
+    Route::get('/orders/{order}/payment-proof', [AdminJewellery\OrderController::class, 'paymentProof'])->name('orders.payment_proof');
+    Route::post('/orders/upi-qr', [AdminJewellery\OrderController::class, 'updateUpiQr'])->name('orders.upi_qr');
 
     // Customer Inquiries (Scoped to nearest collaborator shop for collaborators)
     Route::get('/inquiries', [AdminJewellery\InquiryController::class, 'index'])->name('inquiries.index');
+    Route::get('/inquiries/{inquiry}/chat', [AdminJewellery\InquiryController::class, 'chat'])->name('inquiries.chat');
+    Route::post('/inquiries/{inquiry}/reply', [AdminJewellery\InquiryController::class, 'reply'])->name('inquiries.reply');
+    Route::get('/inquiries/{inquiry}/design-image', [AdminJewellery\InquiryController::class, 'designImage'])->name('inquiries.design_image');
     Route::post('/inquiries/{inquiry}', [AdminJewellery\InquiryController::class, 'update'])->name('inquiries.update');
 
     // Profile
@@ -143,9 +157,6 @@ Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(functi
 
     // 6. Old Gold Rate & Melting Loss (Super Admin Only)
     Route::post('/old-gold/rate', [AdminJewellery\OldGoldAdminController::class, 'updateRate'])->name('old_gold.rate');
-
-    // 7. Orders UPI QR (Super Admin Only)
-    Route::post('/orders/upi-qr', [AdminJewellery\OrderController::class, 'updateUpiQr'])->name('orders.upi_qr');
 
     // 9. Store Settings
     Route::get('/settings', [Admin\SettingController::class, 'index'])->name('settings.index');

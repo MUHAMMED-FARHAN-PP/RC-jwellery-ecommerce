@@ -924,6 +924,7 @@ class JewelleryPricingAndStoreTest extends TestCase
         $filterRes->assertSee('Touch 95');
 
         // 6. Verify Customer Storefront displays the item under Necklaces, but DOES NOT display touch codes
+        auth()->logout();
         $shopRes = $this->get(route('jewellery.products.index', ['category' => 'necklaces']));
         $shopRes->assertStatus(200);
         $shopRes->assertSee('Imperial Kerala Kasu Mala 22K');
@@ -1246,7 +1247,7 @@ class JewelleryPricingAndStoreTest extends TestCase
         $adminOrders->assertSee('Search Order');
         $adminOrders->assertSee($order->order_number);
         $adminOrders->assertSee($item->image_url);
-        $adminOrders->assertSee('Confirm Paid');
+        $adminOrders->assertSee('Verify Payment');
         $adminOrders->assertSee('WhatsApp');
         $adminOrders->assertDontSee('Send QR');
         $adminOrders->assertSee('https://wa.me/919811122334', false);
@@ -1254,14 +1255,14 @@ class JewelleryPricingAndStoreTest extends TestCase
         $adminOrderShow = $this->actingAs($admin)->get(route('admin.orders.show', $order->id));
         $adminOrderShow->assertStatus(200);
         $adminOrderShow->assertSee($item->image_url);
-        $adminOrderShow->assertSee('Confirm Payment');
+        $adminOrderShow->assertSee('Verify Payment');
         $adminOrderShow->assertDontSee('Payment Scanner (QR)');
 
-        // Admin manually confirms payment
+        // Admin manually verifies payment
         $confirmPayRes = $this->actingAs($admin)->post(route('admin.orders.confirm_payment', $order->id));
         $confirmPayRes->assertRedirect();
         $order->refresh();
-        $this->assertEquals('paid', $order->payment_status);
+        $this->assertEquals('verified', $order->payment_status);
         $this->assertEquals('confirmed', $order->order_status);
 
         // Verify WhatsApp URL to customer includes item image URL and does NOT include QR or upi://pay

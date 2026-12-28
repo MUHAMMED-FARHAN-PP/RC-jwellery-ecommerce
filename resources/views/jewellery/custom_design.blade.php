@@ -90,11 +90,66 @@
                     </div>
                 </div>
 
+                <!-- Weight Variation Note -->
+                <div class="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#C8A464]/40 flex items-start gap-2.5 text-[11px] text-[#003829]">
+                    <i class="fa-solid fa-scale-balanced text-[#A68246] mt-0.5"></i>
+                    <p class="leading-relaxed">
+                        <strong>Note on Custom Weight:</strong> Because custom jewellery is handcrafted to match your design, there may be slight weight variations in the final piece — sometimes it may come out with <strong>slightly more weight</strong> or <strong>slightly less weight</strong> than your target weight. Final billing will be calculated on the actual finished gold weight.
+                    </p>
+                </div>
+
                 <!-- Customization Notes -->
                 <div>
                     <label class="block font-semibold text-[#003829] mb-1.5">Design &amp; Customization Instructions</label>
                     <textarea name="message" rows="3" placeholder="Describe ring size, chain length, stone colour, engraving, or modifications to your uploaded photo..." class="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE4D8] bg-[#FAF7F2] text-[#003829]">{{ old('message') }}</textarea>
                 </div>
+
+                <!-- Preferred Reply Option: In-House Chat vs WhatsApp -->
+                <div class="space-y-2" x-data="{ replyChannel: '{{ old('preferred_reply_channel', 'in_house_chat') }}' }">
+                    <label class="block font-bold text-[#003829] uppercase tracking-wider text-[11px]">
+                        Choose How You Want to Chat &amp; Receive Replies
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="p-3.5 rounded-xl border cursor-pointer flex items-start gap-2.5 transition"
+                               :class="replyChannel === 'in_house_chat' ? 'border-[#00563f] bg-[#E8F3EE] ring-2 ring-[#00563f]' : 'border-[#EBE4D8] bg-[#FAF7F2]'">
+                            <input type="radio" name="preferred_reply_channel" value="in_house_chat" x-model="replyChannel" class="mt-0.5 accent-[#00563f]">
+                            <div>
+                                <div class="font-bold text-[#003829] flex items-center gap-1.5">
+                                    <i class="fa-solid fa-comments text-[#00563f]"></i>
+                                    <span>In-House Chat</span>
+                                </div>
+                                <div class="text-[11px] text-[#5e7368] mt-0.5">Chat directly inside this website with our Master Atelier.</div>
+                            </div>
+                        </label>
+                        <label class="p-3.5 rounded-xl border cursor-pointer flex items-start gap-2.5 transition"
+                               :class="replyChannel === 'whatsapp' ? 'border-[#00563f] bg-[#E8F3EE] ring-2 ring-[#00563f]' : 'border-[#EBE4D8] bg-[#FAF7F2]'">
+                            <input type="radio" name="preferred_reply_channel" value="whatsapp" x-model="replyChannel" class="mt-0.5 accent-[#00563f]">
+                            <div>
+                                <div class="font-bold text-[#003829] flex items-center gap-1.5">
+                                    <i class="fa-brands fa-whatsapp text-[#25D366]"></i>
+                                    <span>WhatsApp</span>
+                                </div>
+                                <div class="text-[11px] text-[#5e7368] mt-0.5">Send your custom design details &amp; receive replies on WhatsApp.</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                @if(session('inquiry_whatsapp_url'))
+                    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-[#003829] font-semibold">Your custom design request is saved! You can open WhatsApp or In-House Chat below:</span>
+                        <div class="flex flex-wrap gap-2">
+                            @if(session('chat_url'))
+                                <a href="{{ session('chat_url') }}" class="px-3.5 py-2 rounded-xl bg-[#003829] text-white font-bold inline-flex items-center gap-1.5">
+                                    <i class="fa-solid fa-comments"></i> Open In-House Chat
+                                </a>
+                            @endif
+                            <a href="{{ session('inquiry_whatsapp_url') }}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-[#25D366] text-white font-bold inline-flex items-center gap-1.5">
+                                <i class="fa-brands fa-whatsapp"></i> Open WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                @endif
 
                 <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-[#003829] hover:bg-[#00563f] text-white font-bold text-xs uppercase tracking-[0.14em] shadow-sm transition flex items-center justify-center gap-2">
                     <i class="fa-solid fa-wand-magic-sparkles text-[#C8A464]"></i>

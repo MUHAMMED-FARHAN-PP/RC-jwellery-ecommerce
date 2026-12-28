@@ -14,6 +14,8 @@ class Collaborator extends Model
         'shop_name',
         'phone',
         'whatsapp_number',
+        'upi_id',
+        'upi_qr',
         'address',
         'latitude',
         'longitude',
@@ -61,5 +63,20 @@ class Collaborator extends Model
     public function commissions(): HasMany
     {
         return $this->hasMany(CollaboratorCommission::class, 'collaborator_id');
+    }
+
+    public function getUpiQrUrlAttribute(): ?string
+    {
+        if (empty($this->upi_qr)) {
+            return null;
+        }
+        if (str_starts_with($this->upi_qr, 'http')) {
+            return $this->upi_qr;
+        }
+        if (str_starts_with($this->upi_qr, 'uploads/')) {
+            return asset($this->upi_qr);
+        }
+
+        return route('jewellery.shop_qr', $this);
     }
 }

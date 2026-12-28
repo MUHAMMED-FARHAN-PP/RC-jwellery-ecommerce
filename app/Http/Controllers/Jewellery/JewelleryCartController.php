@@ -255,6 +255,7 @@ class JewelleryCartController extends Controller
             'pincode' => 'required|string|max:10',
             'payment_method' => 'required|in:cod,upi,bank_transfer,store_pickup,advance_payment',
             'advance_paid' => 'nullable|numeric|min:0',
+            'advance_due_date' => 'nullable|date|after_or_equal:today',
             'notes' => 'nullable|string|max:1000',
             'exchange_old_gold' => 'nullable|boolean',
             'exchange_touch_purity' => 'nullable|numeric|min:50|max:100',
@@ -405,13 +406,16 @@ class JewelleryCartController extends Controller
             }
 
             $advancePaid = 0.0;
+            $advanceDueDate = null;
             if ($validated['payment_method'] === 'advance_payment' || !empty($validated['advance_paid'])) {
                 $rawAdvance = (float) ($validated['advance_paid'] ?? round($grandTotal * 0.20));
                 $advancePaid = min($grandTotal, max(0.0, round($rawAdvance, 2)));
+                $advanceDueDate = $validated['advance_due_date'] ?? null;
             }
             $balanceDue = max(0.0, round($grandTotal - $advancePaid, 2));
             if ($advancePaid > 0) {
-                $orderNotes = trim($orderNotes . " [Advance Paid: ₹" . number_format($advancePaid) . " | Balance Due: ₹" . number_format($balanceDue) . "]");
+                $dateNote = $advanceDueDate ? " | Balance Date: {$advanceDueDate}" : '';
+                $orderNotes = trim($orderNotes . " [Advance Paid: ₹" . number_format($advancePaid) . " | Balance Due: ₹" . number_format($balanceDue) . "{$dateNote}]");
             }
 
             $order->update([
@@ -424,6 +428,7 @@ class JewelleryCartController extends Controller
                 'grand_total' => $grandTotal,
                 'advance_paid' => $advancePaid,
                 'balance_due' => $balanceDue,
+                'advance_due_date' => $advanceDueDate,
                 'notes' => $orderNotes ?: null,
             ]);
 
@@ -474,9 +479,15 @@ class JewelleryCartController extends Controller
         // Clear cart and exchange state
         session()->forget(['jewellery_cart', 'jewellery_exchange']);
 
+        $whatsappUrl = \App\Services\WhatsAppNotificationService::adminOrderAlertUrl($order);
+
+        if ($validated['payment_method'] === 'advance_payment') {
+            return redirect()->away($whatsappUrl);
+        }
+
         return redirect()->route('jewellery.order.confirmation', $order->order_number)
-            ->with('auto_admin_whatsapp_url', \App\Services\WhatsAppNotificationService::adminOrderAlertUrl($order))
-            ->with('success', 'Congratulations! Your jewellery order has been placed with gold rate locked.');
+            ->with('auto_admin_whatsapp_url', $whatsappUrl)
+            ->with('success', 'Order request submitted! Your order will be confirmed once the seller/admin verifies your payment.');
     }
 
     /**
@@ -489,5 +500,76 @@ class JewelleryCartController extends Controller
             ->firstOrFail();
 
         return view('jewellery.cart.confirmation', compact('order'));
+    }
+
+    /**
+     * Customer My Orders page showing placed & pending-verification orders.
+     */
+    public function myOrders(): View
+    {
+        $user = auth()->user();
+
+        $orders = JewelleryOrder::with(['items.item', 'collaborator.area'])
+            ->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                  ->orWhere('customer_email', $user->email);
+                if (!empty($user->phone)) {
+                    $q->orWhere('customer_phone', $user->phone);
+                }
+            })
+            ->latest()
+            ->paginate(10);
+
+        return view('jewellery.cart.my_orders', compact('orders'));
+    }
+
+    /**
+     * Customer submits UTR / Transaction Reference & optional payment screenshot for verification.
+     */
+    public function submitPaymentProof(Request $request, string $orderNumber): RedirectResponse
+    {
+        $order = JewelleryOrder::where('order_number', $orderNumber)->firstOrFail();
+
+        $validated = $request->validate([
+            'payment_reference' => 'required|string|max:100',
+            'payment_proof' => 'nullable|image|max:5120',
+        ]);
+
+        $updateData = [
+            'payment_reference' => trim($validated['payment_reference']),
+        ];
+
+        if ($request->hasFile('payment_proof')) {
+            $updateData['payment_proof'] = $request->file('payment_proof')->store('payment_proofs', 'public');
+        }
+
+        $order->update($updateData);
+
+        return redirect()->back()->with('success', 'Payment reference submitted! Our team will verify your payment shortly.');
+    }
+
+    /**
+     * Serve a partner shop's uploaded Payment QR image.
+     */
+    public function shopQr(\App\Models\Collaborator $collaborator): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        if (!$collaborator->upi_qr || !\Illuminate\Support\Facades\Storage::disk('public')->exists($collaborator->upi_qr)) {
+            abort(404);
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('public')->response($collaborator->upi_qr);
+    }
+
+    /**
+     * Serve the main store's uploaded Payment QR image.
+     */
+    public function storeQr(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $qrPath = \App\Models\Setting::get('upi_qr', '');
+        if (!$qrPath || !\Illuminate\Support\Facades\Storage::disk('public')->exists($qrPath)) {
+            abort(404);
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('public')->response($qrPath);
     }
 }
